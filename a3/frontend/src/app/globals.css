@@ -2,7 +2,7 @@
 
 :root {
   /* Core palette */
-  --bg-primary: #06080f;
+  --bg-primary: #0b0d15;
   --bg-secondary: #0c101b;
   --bg-surface: rgba(15, 20, 35, 0.7);
   --bg-glass: rgba(255, 255, 255, 0.04);
@@ -10,8 +10,8 @@
 
   /* Text */
   --text-primary: #f0f2f5;
-  --text-secondary: #8b93a7;
-  --text-muted: #555d73;
+  --text-secondary: #b9c2d6;
+  --text-muted: #939bb2;
 
   /* Brand colors */
   --accent-emerald: #34d399;
@@ -41,8 +41,8 @@
 @theme inline {
   --color-background: var(--bg-primary);
   --color-foreground: var(--text-primary);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
 }
 
 /* Reset */
@@ -94,7 +94,7 @@ body {
 }
 
 .animate-fade-in-up {
-  animation: fade-in-up 0.7s ease-out forwards;
+  animation: fade-in-up 0.2s ease-out;
 }
 
 .animate-shimmer {
@@ -207,3 +207,89 @@ body {
   }
 }
 
+
+
+@media screen {
+  :root { color-scheme: dark; --panel:#141824; --line:#272d3d; --iris:#b8acff; }
+  body:has(dialog[open]) { overflow:hidden }
+  :focus-visible { outline:2px solid #a698ff!important; outline-offset:3px }
+  button, select { cursor:pointer }
+  button:disabled { cursor:wait }
+  button[data-action] { min-height:38px; border-radius:10px; font-size:13px; transition:background .16s, scale .16s; }
+  button[data-action=primary] { background:#ac9aff; color:#130e25; box-shadow:inset 0 1px #ffffff38; }
+  .glass-card, .glass-card:hover { background:var(--panel); border:1px solid var(--line); border-radius:18px; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:0 4px 14px #0001; min-width:0 }
+  main { overflow-wrap:anywhere; }
+  main h2 { letter-spacing:-.025em }
+  main .text-gray-500 {color:#9ca6bd}
+  main :is(.text-\[10px\],.text-\[11px\]) {font-size:12px}
+  main :is(input,select,textarea), .toolbar select { min-width:0; max-width:100%; border:1px solid #343a50; border-radius:10px; background-color:#0f121d; color:#edf0ff }
+  main :is(select,input:not([type=range],[type=checkbox],[type=radio])) { min-height:40px }
+  option { background:#151927; color:white }
+  th { background:#1b2030; color:#bdc6da }
+  tbody tr:hover {background:#a493ff0d}
+  .rail,.drawer {background:#10131e; color:white; border-right:1px solid var(--line); width:232px; height:100dvh; max-height:none; overflow-y:auto; flex:none}
+  .rail {position:sticky;top:0}
+  .drawer {margin:0}
+  dialog::backdrop { background:#02030aba }
+  .menuTrigger {display:none}
+  .dismiss {position:absolute;right:8px;top:12px;width:44px;height:44px;font-size:24px}
+  .brand {height:72px;display:flex;align-items:center;gap:11px;font-size:20px;font-weight:650;letter-spacing:-.05em;padding-left:23px}
+  .brand i {font:bold italic 23px/34px system-ui;text-align:center;background:linear-gradient(135deg,#d3c9ff,#9075fc);color:#120d29;width:34px;border-radius:11px}
+  :is(.rail,.drawer) section {padding:14px 13px 0}
+  :is(.rail,.drawer) h2,.hero small {font-size:10px;text-transform:uppercase;letter-spacing:.15em;font-weight:700;color:#98a1b9;margin:6px 12px 10px}
+  nav section button {display:flex;align-items:center;gap:13px;width:100%;padding:0 13px;height:42px;margin-bottom:2px;border-radius:10px;font-size:14px;font-weight:500;color:#bbc3d7;transition:background .15s}
+  nav section button:hover {background:#ffffff09}
+  nav section button[aria-current] {background:#a694ff20;color:#c6bbff;box-shadow:inset 0 0 0 1px #b19aff29}
+  .toolbar,.source {display:flex;align-items:center;gap:12px;min-width:0}
+  .toolbar {position:sticky;top:0;z-index:25;background:#0e111bf7;border-bottom:1px solid var(--line);height:72px;padding:0 32px;font-size:13px}
+  .toolbar select {height:38px;padding:0 9px;width:108px}
+  .source {flex:1;color:#a1abc2}
+  .source select {width:min(320px,100%);flex-shrink:1;text-overflow:ellipsis}
+  .avatar {display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#26253d;color:#cec6ff;font-weight:600}
+  .start {max-width:1100px;margin:2vh auto}
+  .hero {border-radius:24px;overflow:hidden;position:relative;background:radial-gradient(ellipse at 77% 70%,#4d38805e,transparent 55%),linear-gradient(115deg,#1c1c36,#111729);border:1px solid #383651}
+  .hero svg {position:absolute;right:0;bottom:0;width:60%;height:100%}
+  .hero div {position:relative;padding:clamp(28px,4vw,60px)}
+  .hero small {margin:0;color:#c1b4ff}
+  .hero h1 {font-size:clamp(30px,3.5vw,50px);font-weight:600;letter-spacing:-.055em;line-height:1.15;margin:13px 0}
+  .hero p {max-width:min(45%,390px);font-size:15px;line-height:1.65;color:#bec4da;margin-bottom:26px}
+  .hero button {min-height:44px}
+  .start h2 {margin:36px 0 16px;font-size:19px;font-weight:600}
+  .samples {display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .samples button {position:relative;background:var(--panel);text-align:left;padding:24px;border-radius:18px;border:1px solid var(--line);transition:transform .18s,border-color .18s}
+  .samples button:hover {transform:translateY(-3px);border-color:#8675d2}
+  .samples button:after {content:'↗';position:absolute;right:20px;top:20px;color:#aab2c9;font-size:19px}
+  .samples svg {width:42px;height:42px;border-radius:12px;padding:10px;color:#61e3bf;background:#48ddb917;margin-bottom:22px}
+  .samples button:nth-child(2) svg {color:#b7a1ff;background:#af8cff20}
+  .samples button:last-child svg {color:#75baff;background:#54afff20}
+  .samples b {display:block;font-weight:600}
+  .samples span {font-size:13px;color:#a7b1c7}
+  @media(max-width:960px) {
+    .rail {display:none}
+    .menuTrigger {display:block;position:fixed;top:10px;left:6px;width:44px;height:44px;z-index:30;font-size:20px}
+    .toolbar {height:64px;padding:0 12px 0 54px;gap:8px}
+    .source span,.avatar {display:none}
+    nav section button,button[data-action],.toolbar select {min-height:44px}
+  }
+  @media(max-width:680px) {
+    .toolbar>select {width:93px;padding:0 4px}
+    .toolbar button {padding:0 10px}
+    .source strong {font-size:12px;font-weight:500}
+    .start {margin:0}
+    .hero svg {width:100%;height:124px}
+    .hero div {padding:24px 22px 96px}
+    .hero p {max-width:100%;font-size:14px;margin-bottom:16px}
+    .samples {grid-template-columns:1fr;gap:10px}
+    .samples button {padding:16px 40px 16px 74px}
+    .samples svg {position:absolute;top:18px;left:16px}
+    .start h2 {margin:22px 0 12px}
+    main :is(.flex,.grid)>* {min-width:0}
+    main .flex.justify-between {flex-wrap:wrap;gap:8px}
+    main .glass-card {padding:16px}
+    main .glass-card.p-0 {padding:0}
+    main input[type=text],main textarea {font-size:16px}
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

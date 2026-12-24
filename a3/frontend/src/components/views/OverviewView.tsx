@@ -13,6 +13,8 @@ interface OverviewViewProps {
   analytics: AnalyticsData | null;
   loading: boolean;
   onNavigate: (view: ViewType) => void;
+  busy: boolean;
+  onUpload: () => void;
   onLoadSample: (type: string) => void;
 }
 
@@ -21,31 +23,35 @@ export function OverviewView({
   analytics,
   loading,
   onNavigate,
-  onLoadSample,
+  onLoadSample, busy, onUpload,
 }: OverviewViewProps) {
   if (!dataset) {
     return (
-      <div className="space-y-6">
-        <div className="p-8 rounded-3xl bg-gradient-to-br from-emerald-500/10 via-blue-500/5 to-purple-500/10 border border-white/10 text-center max-w-2xl mx-auto my-12">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-blue-500 flex items-center justify-center text-3xl text-black font-bold mx-auto mb-4 shadow-xl">
-            ◈
+      <div className="start">
+        <section className="hero">
+          <svg aria-hidden="true" viewBox="0 0 600 320" preserveAspectRatio="none">
+            <defs><linearGradient id="wave"><stop stopColor="#9780ff" stopOpacity="0"/><stop offset=".45" stopColor="#9982ff"/><stop offset="1" stopColor="#61eddb"/></linearGradient></defs>
+            {Array.from({length:42},(_,i)=><path key={i} fill="none" stroke="url(#wave)" strokeWidth="1.2"
+              d={`M0 ${220+i*3} C230 ${290-i*7} 225 ${-155+i*10} 396 ${125+i*3} S550 ${210-i*6} 630 ${25+i*2}`}/>)}
+          </svg>
+          <div>
+            <small>Analytics workspace</small>
+            <h1>Explore your data</h1>
+            <p>Upload a dataset to check its quality, discover patterns and forecast trends.</p>
+            <Button onClick={onUpload}>↑ Upload dataset</Button>
           </div>
-          <h2 className="text-2xl font-bold text-white mb-2">Welcome to A3 Data Intelligence</h2>
-          <p className="text-sm text-[var(--text-secondary)] mb-6 max-w-md mx-auto leading-relaxed">
-            Your local-first intelligence workspace for statistical profiling, non-destructive cleaning, time-series forecasting, and AI-powered insights.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <Button variant="primary" onClick={() => onLoadSample("ecommerce")}>
-              🛒 Load E-Commerce Sample
-            </Button>
-            <Button variant="secondary" onClick={() => onLoadSample("saas")}>
-              📈 Load SaaS MRR Sample
-            </Button>
-            <Button variant="secondary" onClick={() => onLoadSample("fintech")}>
-              💳 Load FinTech Sample
-            </Button>
-          </div>
+        </section>
+        <h2>Try a sample dataset</h2>
+        <div className="samples">
+          {[["ecommerce","E-commerce","Sales and orders","M3 8h18l-2 13H5z M8 10V6a4 4 0 0 1 8 0v4"],
+            ["saas","SaaS","Recurring revenue and churn","M3 20V4m0 16h18M7 14l5-6 3 3 6-7"],
+            ["fintech","Fintech","Financial risk","M3 5h18v14H3z M3 10h18 M7 15h4"]].map(([id,title,detail,path])=>
+            <button key={id} disabled={busy} onClick={()=>onLoadSample(id)}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d={path}/></svg>
+              <b>{title}</b><span>{detail}</span>
+            </button>)}
         </div>
+        {busy && <p role="status">Loading sample…</p>}
       </div>
     );
   }
@@ -68,7 +74,7 @@ export function OverviewView({
 
   return (
     <div className="space-y-6 animate-fade-in-up">
-      {/* Top Banner KPI Grid */}
+      <h1 className="text-2xl font-semibold tracking-tight">Dataset overview</h1>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* KPI 1: Records */}
         <Card glow="emerald" className="flex flex-col justify-between">
@@ -80,7 +86,7 @@ export function OverviewView({
             <span className="text-3xl font-bold font-mono text-white">{dataset.row_count.toLocaleString()}</span>
             <span className="text-xs text-gray-400 ml-2">rows</span>
           </div>
-          <span className="text-[11px] text-gray-400">{dataset.col_count} total schema attributes</span>
+          <span className="text-[11px] text-gray-400">{dataset.col_count} columns</span>
         </Card>
 
         {/* KPI 2: Data Quality Score */}
@@ -109,7 +115,7 @@ export function OverviewView({
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate max-w-[130px]">
               {primaryMetric ? `Avg ${primaryMetric}` : "Metric Baseline"}
             </span>
-            <Badge variant="purple">Empirical</Badge>
+            <Badge variant="purple">Mean</Badge>
           </div>
           <div className="my-3">
             <span className="text-3xl font-bold font-mono text-white">
@@ -151,7 +157,7 @@ export function OverviewView({
         <Card className="lg:col-span-2 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-sm font-semibold text-white">Primary Trend & Progression</h3>
+              <h3 className="text-sm font-semibold text-white">Trend</h3>
               <p className="text-xs text-[var(--text-muted)]">
                 Plotted: {analytics?.chart_data?.series_name || primaryMetric || "Values"}
               </p>
@@ -169,7 +175,7 @@ export function OverviewView({
             />
           ) : (
             <div className="h-48 flex items-center justify-center text-xs text-gray-500">
-              {loading ? "Refreshing analytics telemetry…" : "No trend data available."}
+              {loading ? "Loading chart…" : "No trend data available."}
             </div>
           )}
         </Card>
@@ -272,3 +278,4 @@ export function OverviewView({
     </div>
   );
 }
+

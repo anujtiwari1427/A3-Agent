@@ -1,101 +1,51 @@
 "use client";
 
-import React from "react";
+import { useRef } from "react";
 import { ViewType } from "../../lib/types";
 
-interface NavItem {
-  id: ViewType;
-  label: string;
-  icon: string;
-  badge?: string;
-}
-
-interface SidebarProps {
-  currentView: ViewType;
-  onSelectView: (view: ViewType) => void;
-  datasetSelected?: boolean;
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { id: "overview", label: "Dashboard", icon: "◈" },
-  { id: "datasets", label: "Datasets & Grid", icon: "📁" },
-  { id: "profile", label: "Data Profile", icon: "📊" },
-  { id: "cleaning", label: "Cleaning Studio", icon: "✨", badge: "Non-Destructive" },
-  { id: "analytics", label: "Analytics Studio", icon: "🔬" },
-  { id: "graph-studio", label: "Graph Studio", icon: "📈" },
-  { id: "forecasting", label: "Forecasting", icon: "🔮" },
-  { id: "anomalies", label: "Anomaly Detection", icon: "⚡" },
-  { id: "whatif", label: "What-If Analysis", icon: "🎛️" },
-  { id: "copilot", label: "AI Copilot", icon: "🤖" },
-  { id: "reports", label: "Executive Reports", icon: "📄" },
+const sections: [string, [ViewType,string,string][]][] = [
+  ["Workspace", [
+    ["overview","Overview","M3 3h7v10H3z M14 3h7v6h-7z M3 17h7v4H3z M14 13h7v8h-7z"],
+    ["datasets","Datasets","M3 4h18v16H3z M3 9h18 M3 14h18 M9 9v11"],
+    ["profile","Data profile","M4 20V10m8 10V4m8 16v-7"],
+    ["cleaning","Cleaning studio","M3 17 15 5l4 4L7 21z M6 3v6 M3 6h6 M18 15v6m-3-3h6"]
+  ]],
+  ["Analysis", [
+    ["analytics","Analytics studio","M3 19V4m0 15h18M6 14l5-6 4 3 6-7"],
+    ["graph-studio","Graph studio","M10 3a9 9 0 1 0 11 11H10z M14 3v7h7a8 8 0 0 0-7-7"],
+    ["forecasting","Forecasting","M2 18l7-7 4 4 8-10 M15 5h6v6"],
+    ["anomalies","Anomalies","M2 12h5l3-9 4 18 3-9h5"],
+    ["whatif","What-if analysis","M3 7h6m4 0h8M3 17h11m4 0h3M9 5h4v4H9zM14 15h4v4h-4z"]
+  ]],
+  ["Insights", [
+    ["copilot","AI copilot","M10 4q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9z M19 2v6m-3-3h6"],
+    ["reports","Reports","M5 2h9l5 5v15H5z M14 2v6h5 M9 12h6m-6 5h6"]
+  ]]
 ];
 
-export function Sidebar({ currentView, onSelectView, datasetSelected }: SidebarProps) {
-  return (
-    <aside className="w-64 shrink-0 flex flex-col h-screen sticky top-0 border-r border-white/5 bg-[rgba(6,8,15,0.85)] backdrop-blur-2xl p-4 select-none z-30">
-      {/* Brand Header */}
-      <div className="flex items-center gap-3 px-2 py-3 mb-4">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[var(--accent-emerald)] via-[var(--accent-blue)] to-[var(--accent-purple)] p-[1px]">
-          <div className="w-full h-full rounded-[11px] bg-[var(--bg-primary)] flex items-center justify-center font-bold text-[var(--accent-emerald)]">
-            ◈
-          </div>
-        </div>
-        <div>
-          <h1 className="text-base font-bold tracking-tight text-white flex items-center gap-1.5">
-            <span>a3</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-md font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              v2.1
-            </span>
-          </h1>
-          <p className="text-[10px] text-[var(--text-muted)] tracking-wider uppercase font-medium">Intelligence Platform</p>
-        </div>
-      </div>
-
-      {/* Nav List */}
-      <div className="flex-1 space-y-1 overflow-y-auto pr-1">
-        <div className="text-[10px] uppercase font-semibold text-[var(--text-muted)] px-3 py-1.5 tracking-wider">
-          Workspaces
-        </div>
-        {NAV_ITEMS.map((item) => {
-          const isActive = currentView === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => onSelectView(item.id)}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 text-left cursor-pointer group ${
-                isActive
-                  ? "bg-gradient-to-r from-white/10 to-white/5 text-white font-semibold shadow-sm border border-white/10"
-                  : "text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.04]"
-              }`}
-            >
-              <span
-                className={`text-sm transition-transform duration-200 ${
-                  isActive ? "text-[var(--accent-emerald)] scale-110" : "text-gray-400 group-hover:scale-110"
-                }`}
-              >
-                {item.icon}
-              </span>
-              <span className="truncate flex-1">{item.label}</span>
-              {item.badge && (
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-medium font-mono">
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Footer System Status */}
-      <div className="pt-3 border-t border-white/5 mt-auto">
-        <div className="flex items-center justify-between px-2 py-2 rounded-xl bg-white/[0.02] border border-white/5 text-[11px]">
-          <div className="flex items-center gap-2">
-            <span className={`w-2 h-2 rounded-full ${datasetSelected ? "bg-[var(--accent-emerald)]" : "bg-amber-400"} animate-pulse`} />
-            <span className="text-gray-300 font-medium">{datasetSelected ? "Dataset Active" : "No Dataset"}</span>
-          </div>
-          <span className="text-[var(--text-muted)] font-mono text-[10px]">A3 Engine</span>
-        </div>
-      </div>
-    </aside>
-  );
+export function Sidebar({currentView,onSelectView}: {
+  currentView: ViewType;
+  onSelectView: (view: ViewType) => void;
+}) {
+  const drawer = useRef<HTMLDialogElement>(null);
+  const menu = <nav aria-label="Workspace tools">
+    <div className="brand"><i aria-hidden="true">A</i>A3 Agent</div>
+    {sections.map(([group,items]) => <section key={group}>
+      <h2>{group}</h2>
+      {items.map(([id,label,path]) =>
+        <button key={id} aria-current={id === currentView ? "page" : undefined}
+          onClick={() => { drawer.current?.close(); onSelectView(id); window.scrollTo(0,0); }}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"><path d={path}/></svg>
+          {label}
+        </button>)}
+    </section>)}
+  </nav>;
+  return <>
+    <aside className="rail">{menu}</aside>
+    <button className="menuTrigger" aria-label="Open navigation" onClick={() => drawer.current?.showModal()}>☰</button>
+    <dialog ref={drawer} aria-label="Navigation" className="drawer" onClick={e => {if(e.target === e.currentTarget) drawer.current?.close()}}>
+      <button className="dismiss" aria-label="Close navigation" onClick={() => drawer.current?.close()}>×</button>
+      {menu}
+    </dialog>
+  </>;
 }

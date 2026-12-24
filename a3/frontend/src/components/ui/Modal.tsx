@@ -17,19 +17,14 @@ export function Modal({
   children,
   maxWidth = "lg",
 }: ModalProps) {
+  const dialog = React.useRef<HTMLDialogElement>(null);
+  const label = React.useId();
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
-    }
-    return () => {
-      document.body.style.overflow = "unset";
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, onClose]);
+    const element = dialog.current;
+    if (!isOpen || !element) return;
+    element.showModal();
+    return () => element.close();
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -40,21 +35,18 @@ export function Modal({
   else if (maxWidth === "2xl") widthClass = "max-w-3xl";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div
-        onClick={onClose}
-        className="fixed inset-0 bg-black/75 backdrop-blur-md transition-opacity animate-fade-in-up"
-      />
-
+    <dialog ref={dialog} aria-labelledby={label}
+      onCancel={e => {e.preventDefault(); onClose()}}
+      onClick={e => {if(e.currentTarget === e.target) onClose()}}
+      className={`m-auto w-[calc(100%-2rem)] ${widthClass} rounded-2xl bg-transparent text-white`}>
       {/* Modal Dialog */}
       <div
         className={`relative z-10 w-full ${widthClass} rounded-2xl glass-card bg-[rgba(12,16,28,0.95)] border border-white/10 p-6 shadow-2xl animate-fade-in-up`}
       >
         <div className="flex items-center justify-between pb-4 mb-4 border-b border-white/10">
-          <h3 className="text-base font-semibold text-white tracking-wide">{title}</h3>
+          <h3 id={label} className="text-base font-semibold text-white tracking-wide">{title}</h3>
           <button
-            onClick={onClose}
+            aria-label="Close" onClick={onClose}
             className="text-gray-400 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-white/5 cursor-pointer"
           >
             ✕
@@ -62,6 +54,7 @@ export function Modal({
         </div>
         <div>{children}</div>
       </div>
-    </div>
+    </dialog>
   );
 }
+

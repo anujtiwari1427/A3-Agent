@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useRouter } from "next/navigation";
+
 import { ViewType, DatasetInfo, UserInfo, AnalyticsData } from "../../lib/types";
 import { api } from "../../lib/api";
 import { useToast } from "../../components/layout/Toast";
@@ -24,7 +24,7 @@ import { AICopilotView } from "../../components/views/AICopilotView";
 import { ReportsView } from "../../components/views/ReportsView";
 
 export default function DashboardPage() {
-  const router = useRouter();
+
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -33,10 +33,24 @@ export default function DashboardPage() {
   const [currentView, setCurrentView] = useState<ViewType>("overview");
   const [datasets, setDatasets] = useState<DatasetInfo[]>([]);
   const [selectedDatasetId, setSelectedDatasetId] = useState<string>("");
-  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
+  const [profile, setAnalytics] = useState<AnalyticsData | null>(null);
   const [loadedAnalyticsId, setLoadedAnalyticsId] = useState<string>("");
   const loadingAnalytics = Boolean(selectedDatasetId) && loadedAnalyticsId !== selectedDatasetId;
 
+  const analytics = loadingAnalytics ? null : profile;
+  const [retry, setRetry] = useState(0);
+  const [fileError, setFileError] = useState("");
+  function chooseFile(file: File) {
+    const valid = /\.(csv|json|tsv|txt)$/i.test(file.name) && file.size > 0 && file.size <= 25 * 1024 * 1024;
+    setSelectedFile(valid ? file : null);
+    setFileError(valid ? "" : "Choose a non-empty CSV, JSON, TSV or TXT file up to 25 MB.");
+  }
+  function closeUpload() {
+    if (isUploading) return;
+    setUploadModalOpen(false);
+    setSelectedFile(null);
+    setFileError("");
+  }
   // Upload Modal State
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -108,6 +122,7 @@ export default function DashboardPage() {
       })
       .catch(() => {
         if (isMounted) {
+          setAnalytics(null);
           setLoadedAnalyticsId(selectedDatasetId);
         }
       });
@@ -115,12 +130,7 @@ export default function DashboardPage() {
     return () => {
       isMounted = false;
     };
-  }, [selectedDatasetId]);
-
-  // Handle Logout with complete privacy and cache clearing
-  function handleLogout() {
-    loadDatasetsList();
-  }
+  }, [selectedDatasetId, retry]);
 
   // Handle 1-Click Sample Dataset Injection
   async function handleLoadSample(type: string) {
@@ -153,7 +163,7 @@ export default function DashboardPage() {
       setCurrentView("overview");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Upload failed";
-      toast.error(msg);
+      setFileError(msg);
     } finally {
       setIsUploading(false);
     }
@@ -167,7 +177,7 @@ export default function DashboardPage() {
       <Sidebar
         currentView={currentView}
         onSelectView={setCurrentView}
-        datasetSelected={Boolean(selectedDatasetId)}
+
       />
 
       {/* Main Workspace Area */}
@@ -179,11 +189,15 @@ export default function DashboardPage() {
           onSelectDataset={setSelectedDatasetId}
           onUploadClick={() => setUploadModalOpen(true)}
           onSampleClick={handleLoadSample}
-          onLogout={handleLogout}
+
           isLoadingSample={isLoadingSample}
         />
 
-        <main className="flex-1 p-6 md:p-8 overflow-y-auto max-w-7xl w-full mx-auto">
+        <main key={selectedDatasetId} className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto">
+          {selectedDataset && !loadingAnalytics && !analytics && <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-amber-400/10 p-3 text-sm text-amber-200">
+            Could not load this dataset’s profile.
+            <Button variant="outline" onClick={() => {setLoadedAnalyticsId(""); setRetry(n => n+1)}}>Retry</Button>
+          </div>}
           {currentView === "overview" && (
             <OverviewView
               dataset={selectedDataset}
@@ -191,6 +205,8 @@ export default function DashboardPage() {
               loading={loadingAnalytics}
               onNavigate={setCurrentView}
               onLoadSample={handleLoadSample}
+              busy={isLoadingSample}
+              onUpload={() => setUploadModalOpen(true)}
             />
           )}
 
@@ -267,12 +283,16 @@ export default function DashboardPage() {
       {/* Upload File Modal */}
       <Modal
         isOpen={uploadModalOpen}
-        onClose={() => setUploadModalOpen(false)}
-        title="Upload Dataset (CSV / JSON)"
+        onClose={closeUpload}
+        title="Upload dataset"
       >
         <form onSubmit={handleUploadSubmit} className="space-y-5">
           <div
-            onClick={() => fileInputRef.current?.click()}
+            role="button" tabIndex={0}
+            onKeyDown={e => { if (e.key === "Enter" || e.key === " ") {e.preventDefault(); fileInputRef.current?.click()} }}
+            onDragOver={e => e.preventDefault()}
+            onDrop={e => {e.preventDefault(); if (!isUploading && e.dataTransfer.files[0]) chooseFile(e.dataTransfer.files[0])}}
+            onClick={() => { if (!isUploading) fileInputRef.current?.click() }}
             className="border-2 border-dashed border-white/15 rounded-2xl p-8 text-center hover:border-[var(--accent-emerald)] transition-colors cursor-pointer bg-white/[0.01]"
           >
             <input
@@ -281,28 +301,30 @@ export default function DashboardPage() {
               accept=".csv,.json,.txt,.tsv"
               onChange={(e) => {
                 if (e.target.files && e.target.files[0]) {
-                  setSelectedFile(e.target.files[0]);
+                  chooseFile(e.target.files[0]);
+                  e.target.value = "";
                 }
               }}
               className="hidden"
             />
             <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xl mx-auto mb-3">
-              📁
+              ↑
             </div>
             <p className="text-xs font-semibold text-white">
               {selectedFile ? selectedFile.name : "Click to select or drag and drop a file"}
             </p>
             <p className="text-[11px] text-[var(--text-muted)] mt-1">
-              Supports CSV, JSON, TSV format up to 25MB
+              CSV, JSON, TSV or TXT · 25 MB max
             </p>
           </div>
 
+          {fileError && <p role="alert" className="text-red-300 text-sm">{fileError}</p>}
           <div className="flex justify-end gap-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setUploadModalOpen(false)}
+              onClick={closeUpload}
             >
               Cancel
             </Button>
@@ -313,7 +335,7 @@ export default function DashboardPage() {
               disabled={!selectedFile || isUploading}
               loading={isUploading}
             >
-              Start Ingestion
+              Upload file
             </Button>
           </div>
         </form>
@@ -321,3 +343,4 @@ export default function DashboardPage() {
     </div>
   );
 }
+

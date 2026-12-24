@@ -40,7 +40,7 @@ export function Button({
 
   return (
     <button
-      disabled={disabled || loading}
+      data-action={variant} aria-busy={loading} disabled={disabled || loading}
       className={`inline-flex items-center justify-center gap-2 rounded-xl transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${sizeClass} ${variantClass} ${className}`}
       {...props}
     >
@@ -51,3 +51,4 @@ export function Button({
     </button>
   );
 }
+
