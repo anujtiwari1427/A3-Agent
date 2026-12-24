@@ -1,3 +1,4 @@
+import { workspace } from "./workspace";
 import {
   UserInfo,
   AuthResponse,
@@ -61,7 +62,7 @@ async function request<T>(
     headers["Content-Type"] = "application/json";
   }
 
-  const res = await fetch(endpoint, { ...options, headers, signal });
+  const res = process.env.NEXT_PUBLIC_A3_ENGINE === "embedded" ? await workspace(endpoint, options, signal) : await fetch(endpoint, { ...options, headers, signal });
 
   if (!res.ok) {
     let errorDetail = `Request failed with status ${res.status}`;
@@ -402,3 +403,4 @@ export const api = {
     return request<JobInfo>(`/api/v1/jobs/${jobId}/cancel`, { method: "POST" }, signal);
   },
 };
+

@@ -24,6 +24,10 @@ import { WhatIfView } from "../../components/views/WhatIfView";
 import { AICopilotView } from "../../components/views/AICopilotView";
 import { ReportsView } from "../../components/views/ReportsView";
 
+const embedded = process.env.NEXT_PUBLIC_A3_ENGINE === "embedded";
+const limit = embedded ? 4000000 : 25 * 1024 * 1024;
+const maxSize = embedded ? "4 MB" : "25 MB";
+
 export default function DashboardPage() {
 
   const toast = useToast();
@@ -45,9 +49,9 @@ export default function DashboardPage() {
   const [attempt,setAttempt] = useState(0);
   function chooseFile(file: File) {
     setAttempt(n=>n+1);
-    const valid = /\.(csv|json|tsv|txt)$/i.test(file.name) && file.size > 0 && file.size <= 25 * 1024 * 1024;
+    const valid = /\.(csv|json|tsv|txt)$/i.test(file.name) && file.size > 0 && file.size <= limit;
     setSelectedFile(valid ? file : null);
-    setFileError(valid ? "" : "Choose a non-empty CSV, JSON, TSV or TXT file up to 25 MB.");
+    setFileError(valid ? "" : "Choose a non-empty CSV, JSON, TSV or TXT file up to " + maxSize + ".");
   }
   function closeUpload() {
     if (isUploading) return;
@@ -94,6 +98,7 @@ export default function DashboardPage() {
       })
       .catch(() => {
         if (!isMounted) return;
+        if (embedded) { setUnavailable(true); return; }
         setUser({
           id: "local-user",
           email: "admin@localhost",
@@ -169,9 +174,9 @@ export default function DashboardPage() {
       setCurrentView("overview");
     } catch (err: unknown) {
       if (err instanceof ApiError && err.status === 413) {
-        setFileError("The server rejected this file size. Try a smaller export.");
+        setFileError(embedded ? "Try a smaller export (4 MB, 50,000 rows and 500,000 cells maximum)." : "Try a smaller export.");
       } else if (err instanceof ApiError && [400,415,422].includes(err.status)) {
-        setFileError("Check the file format and column headers, then choose a revised file.");
+        setFileError(embedded ? err.message : "Check the file format and column headers, then choose a revised file.");
       } else {
         setFileError("Upload failed. Your selection is still here. Check the connection and retry.");
       }
@@ -315,13 +320,13 @@ export default function DashboardPage() {
               <path d={selectedFile ? "M4 3h11l5 5v13H4z M14 3v6h6 M8 13h8 M8 17h8 M11 13v4" : "M12 16V3m-5 5 5-5 5 5 M4 15v5h16v-5"}/>
             </svg>
             <span><strong>{selectedFile?.name || "Choose a file"}</strong>
-            <small>{selectedFile ? selectedFile.name.split(".").pop()?.toUpperCase() + " · " + (selectedFile.size < 1024 ? selectedFile.size+" B" : (selectedFile.size/1024).toLocaleString(undefined,{maximumFractionDigits:1})+" KB") : "CSV, JSON, TSV or TXT · Up to 25 MB"}</small></span>
+            <small>{selectedFile ? selectedFile.name.split(".").pop()?.toUpperCase() + " · " + (selectedFile.size < 1024 ? selectedFile.size+" B" : (selectedFile.size/1024).toLocaleString(undefined,{maximumFractionDigits:1})+" KB") : "CSV, JSON, TSV or TXT · Up to " + maxSize}</small></span>
             {selectedFile && <b>Change</b>}
           </button>
           {selectedFile && <FilePreview key={attempt} file={selectedFile}/>}
           {fileError ? <p role="alert">{fileError}</p> : unavailable ?
             <p className="offlineNote">The server is unavailable. You can preview a file here and retry the upload later.</p> :
-            <p>Previewed on your device. Only upload when you’re ready to share the file with the server.</p>}
+            <p>{embedded ? "Saved in this browser. A3 sends the file to the server for each analysis. Clearing browser data deletes your saved files." : "Previewed on your device. Upload to share the file with the server."}</p>}
           <footer>
             <Button type="button" variant="outline" disabled={isUploading} onClick={closeUpload}>Cancel</Button>
             <Button type="submit" disabled={!selectedFile || isUploading} loading={isUploading}>
