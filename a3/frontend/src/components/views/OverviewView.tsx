@@ -13,6 +13,7 @@ interface OverviewViewProps {
   analytics: AnalyticsData | null;
   loading: boolean;
   onNavigate: (view: ViewType) => void;
+  unavailable: boolean;
   busy: boolean;
   onUpload: () => void;
   onLoadSample: (type: string) => void;
@@ -23,7 +24,7 @@ export function OverviewView({
   analytics,
   loading,
   onNavigate,
-  onLoadSample, busy, onUpload,
+  onLoadSample, busy, onUpload, unavailable,
 }: OverviewViewProps) {
   if (!dataset) {
     return (
@@ -37,10 +38,14 @@ export function OverviewView({
           <div>
             <small>Analytics workspace</small>
             <h1>Explore your data</h1>
-            <p>Upload a dataset to check its quality, discover patterns and forecast trends.</p>
-            <Button onClick={onUpload}>↑ Upload dataset</Button>
+            <p>{unavailable ? "Choose a file to inspect its contents without sending it to the server." : "Upload a dataset to check its quality, discover patterns and forecast trends."}</p>
+            <Button onClick={onUpload}>{unavailable ? "Choose file" : "↑ Upload dataset"}</Button>
           </div>
         </section>
+        {unavailable ? <section className="localHelp">
+          <h2>Preview a file on this device</h2>
+          <p>Check column names and the first five rows before uploading. Samples and analysis will return when the server reconnects.</p>
+        </section> : <>
         <h2>Try a sample dataset</h2>
         <div className="samples">
           {[["ecommerce","E-commerce","Sales and orders","M3 8h18l-2 13H5z M8 10V6a4 4 0 0 1 8 0v4"],
@@ -51,6 +56,7 @@ export function OverviewView({
               <b>{title}</b><span>{detail}</span>
             </button>)}
         </div>
+        </>}
         {busy && <p role="status">Loading sample…</p>}
       </div>
     );

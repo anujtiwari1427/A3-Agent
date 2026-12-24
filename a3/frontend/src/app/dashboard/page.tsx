@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 
 import { ViewType, DatasetInfo, UserInfo, AnalyticsData } from "../../lib/types";
-import { api } from "../../lib/api";
+import { FilePreview } from "../../components/ui/FilePreview";
+import { api, ApiError } from "../../lib/api";
 import { useToast } from "../../components/layout/Toast";
 import { Sidebar } from "../../components/layout/Sidebar";
 import { Header } from "../../components/layout/Header";
@@ -40,7 +41,10 @@ export default function DashboardPage() {
   const analytics = loadingAnalytics ? null : profile;
   const [retry, setRetry] = useState(0);
   const [fileError, setFileError] = useState("");
+  const [unavailable,setUnavailable] = useState(false);
+  const [attempt,setAttempt] = useState(0);
   function chooseFile(file: File) {
+    setAttempt(n=>n+1);
     const valid = /\.(csv|json|tsv|txt)$/i.test(file.name) && file.size > 0 && file.size <= 25 * 1024 * 1024;
     setSelectedFile(valid ? file : null);
     setFileError(valid ? "" : "Choose a non-empty CSV, JSON, TSV or TXT file up to 25 MB.");
@@ -60,6 +64,7 @@ export default function DashboardPage() {
   const loadDatasetsList = useCallback(async (targetSelectId?: string) => {
     try {
       const list = await api.listDatasets();
+      setUnavailable(false);
       setDatasets(list);
 
       if (list.length > 0) {
@@ -73,7 +78,7 @@ export default function DashboardPage() {
         setAnalytics(null);
       }
     } catch {
-      toast.error("Failed to retrieve dataset records.");
+      setUnavailable(true);
     }
   }, [toast]);
 
@@ -151,7 +156,8 @@ export default function DashboardPage() {
   // Handle Upload
   async function handleUploadSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedFile) return;
+    if (!selectedFile || isUploading) return;
+    setFileError("");
 
     setIsUploading(true);
     try {
@@ -162,8 +168,13 @@ export default function DashboardPage() {
       await loadDatasetsList(newDataset.id);
       setCurrentView("overview");
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Upload failed";
-      setFileError(msg);
+      if (err instanceof ApiError && err.status === 413) {
+        setFileError("The server rejected this file size. Try a smaller export.");
+      } else if (err instanceof ApiError && [400,415,422].includes(err.status)) {
+        setFileError("Check the file format and column headers, then choose a revised file.");
+      } else {
+        setFileError("Upload failed. Your selection is still here. Check the connection and retry.");
+      }
     } finally {
       setIsUploading(false);
     }
@@ -183,6 +194,7 @@ export default function DashboardPage() {
       {/* Main Workspace Area */}
       <div className="flex-1 flex flex-col min-w-0">
         <Header
+          unavailable={unavailable}
           user={user}
           datasets={datasets}
           selectedDatasetId={selectedDatasetId}
@@ -194,6 +206,10 @@ export default function DashboardPage() {
         />
 
         <main key={selectedDatasetId} className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto">
+          {unavailable && <div className="connection" role="status">
+            <span>Server unavailable · File preview works on this device</span>
+            <button onClick={async () => {try {await api.getMe(); await loadDatasetsList()} catch {toast.error("Still offline. Try again later.")}}}>Retry</button>
+          </div>}
           {selectedDataset && !loadingAnalytics && !analytics && <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-amber-400/10 p-3 text-sm text-amber-200">
             Could not load this dataset’s profile.
             <Button variant="outline" onClick={() => {setLoadedAnalyticsId(""); setRetry(n => n+1)}}>Retry</Button>
@@ -205,6 +221,7 @@ export default function DashboardPage() {
               loading={loadingAnalytics}
               onNavigate={setCurrentView}
               onLoadSample={handleLoadSample}
+              unavailable={unavailable}
               busy={isLoadingSample}
               onUpload={() => setUploadModalOpen(true)}
             />
@@ -286,58 +303,31 @@ export default function DashboardPage() {
         onClose={closeUpload}
         title="Upload dataset"
       >
-        <form onSubmit={handleUploadSubmit} className="space-y-5">
-          <div
-            role="button" tabIndex={0}
-            onKeyDown={e => { if (e.key === "Enter" || e.key === " ") {e.preventDefault(); fileInputRef.current?.click()} }}
-            onDragOver={e => e.preventDefault()}
-            onDrop={e => {e.preventDefault(); if (!isUploading && e.dataTransfer.files[0]) chooseFile(e.dataTransfer.files[0])}}
-            onClick={() => { if (!isUploading) fileInputRef.current?.click() }}
-            className="border-2 border-dashed border-white/15 rounded-2xl p-8 text-center hover:border-[var(--accent-emerald)] transition-colors cursor-pointer bg-white/[0.01]"
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".csv,.json,.txt,.tsv"
-              onChange={(e) => {
-                if (e.target.files && e.target.files[0]) {
-                  chooseFile(e.target.files[0]);
-                  e.target.value = "";
-                }
-              }}
-              className="hidden"
-            />
-            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xl mx-auto mb-3">
-              ↑
-            </div>
-            <p className="text-xs font-semibold text-white">
-              {selectedFile ? selectedFile.name : "Click to select or drag and drop a file"}
-            </p>
-            <p className="text-[11px] text-[var(--text-muted)] mt-1">
-              CSV, JSON, TSV or TXT · 25 MB max
-            </p>
-          </div>
-
-          {fileError && <p role="alert" className="text-red-300 text-sm">{fileError}</p>}
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={closeUpload}
-            >
-              Cancel
+        <form onSubmit={handleUploadSubmit} className="importForm">
+          <input ref={fileInputRef} type="file" accept=".csv,.json,.txt,.tsv" hidden
+            onChange={e => {const file=e.target.files?.[0]; if(file) chooseFile(file); e.target.value=""}} />
+          <button type="button" className={selectedFile ? "picker picked" : "picker"}
+            disabled={isUploading}
+            onDragOver={e=>e.preventDefault()}
+            onDrop={e=>{e.preventDefault(); if(!isUploading && e.dataTransfer.files[0]) chooseFile(e.dataTransfer.files[0])}}
+            onClick={()=>fileInputRef.current?.click()}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+              <path d={selectedFile ? "M4 3h11l5 5v13H4z M14 3v6h6 M8 13h8 M8 17h8 M11 13v4" : "M12 16V3m-5 5 5-5 5 5 M4 15v5h16v-5"}/>
+            </svg>
+            <span><strong>{selectedFile?.name || "Choose a file"}</strong>
+            <small>{selectedFile ? selectedFile.name.split(".").pop()?.toUpperCase() + " · " + (selectedFile.size < 1024 ? selectedFile.size+" B" : (selectedFile.size/1024).toLocaleString(undefined,{maximumFractionDigits:1})+" KB") : "CSV, JSON, TSV or TXT · Up to 25 MB"}</small></span>
+            {selectedFile && <b>Change</b>}
+          </button>
+          {selectedFile && <FilePreview key={attempt} file={selectedFile}/>}
+          {fileError ? <p role="alert">{fileError}</p> : unavailable ?
+            <p className="offlineNote">The server is unavailable. You can preview a file here and retry the upload later.</p> :
+            <p>Previewed on your device. Only upload when you’re ready to share the file with the server.</p>}
+          <footer>
+            <Button type="button" variant="outline" disabled={isUploading} onClick={closeUpload}>Cancel</Button>
+            <Button type="submit" disabled={!selectedFile || isUploading} loading={isUploading}>
+              {isUploading ? "Uploading…" : fileError && selectedFile ? "Retry upload" : "Upload file"}
             </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              disabled={!selectedFile || isUploading}
-              loading={isUploading}
-            >
-              Upload file
-            </Button>
-          </div>
+          </footer>
         </form>
       </Modal>
     </div>

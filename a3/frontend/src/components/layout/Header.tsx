@@ -5,6 +5,7 @@ import { DatasetInfo, UserInfo } from "../../lib/types";
 import { Button } from "../ui/Button";
 
 interface HeaderProps {
+  unavailable: boolean;
   user: UserInfo | null;
   datasets: DatasetInfo[];
   selectedDatasetId: string;
@@ -15,7 +16,7 @@ interface HeaderProps {
 }
 
 export function Header({
-  user,
+  unavailable, user,
   datasets,
   selectedDatasetId,
   onSelectDataset,
@@ -25,17 +26,17 @@ export function Header({
 }: HeaderProps) {
   return <header className="toolbar">
     <div className="source">
-      <span>Dataset</span>
+      {datasets.length > 0 && <span>Dataset</span>}
       {datasets.length ? <select aria-label="Active dataset" value={selectedDatasetId} onChange={e=>onSelectDataset(e.target.value)}>
         {datasets.map(d=><option key={d.id} value={d.id}>{d.name} · {d.row_count.toLocaleString()} rows{d.is_cleaned ? " · Cleaned" : ""}</option>)}
-      </select> : <strong>No dataset</strong>}
+      </select> : <strong>A3 Agent</strong>}
     </div>
-    <select aria-label="Load a sample dataset" disabled={isLoadingSample} value="" onChange={e=>onSampleClick(e.target.value)}>
+    {!unavailable && <select aria-label="Load a sample dataset" disabled={isLoadingSample} value="" onChange={e=>onSampleClick(e.target.value)}>
       <option value="" disabled>{isLoadingSample ? "Loading…" : "Samples"}</option>
       <option value="ecommerce">E-commerce</option>
       <option value="saas">SaaS</option>
       <option value="fintech">Fintech</option>
-    </select>
+    </select>}
     <Button onClick={onUploadClick}>↑ Upload</Button>
     <span className="avatar" title={user?.full_name || user?.email}>{(user?.full_name || user?.email || "A")[0].toUpperCase()}</span>
   </header>;

@@ -293,3 +293,45 @@ body {
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* File import and local preview */
+.connection,.preview>div:first-child,.importForm footer,.picker.picked {
+  display:flex;align-items:center;justify-content:space-between;gap:12px
+}
+.connection,.offlineNote,.importForm [role=alert] {
+  background:#29221e;color:#ffd69a;border:1px solid #57412e;border-radius:14px;padding:12px 16px
+}
+.connection {font-size:13px;margin-bottom:16px;padding-block:5px}
+.connection button {flex:none;white-space:nowrap;min-height:44px;font-weight:650}
+.localHelp p {color:#b9c2d6;font-size:14px;line-height:1.6;max-width:520px}
+dialog:has(.importForm) {max-height:92dvh;overscroll-behavior:contain}
+dialog:has(.importForm) .glass-card {background:linear-gradient(160deg,#1d2034,#111521 58%);padding:20px}
+dialog:has(.importForm) h3 {font-size:20px;letter-spacing:-.03em}
+dialog:has(.importForm) [aria-label=Close] {width:44px;height:44px;border-radius:50%;background:#ffffff08}
+.importForm {display:grid;grid-template-columns:minmax(0,1fr);gap:18px;font-size:14px;color:#c1c9da}
+.importForm p {font-size:13px;line-height:1.55}
+.importForm footer button:last-child {flex:1}
+.importForm footer button {min-height:46px;font-size:14px}
+.picker {border-radius:16px;background:#9984ff0d;border:1px dashed #8a78d6;padding:28px 14px}
+.picker:hover {background:#9984ff17}
+.picker svg {margin:0 auto 14px;width:48px;height:48px;padding:11px;background:#a88eff24;color:#c3b5ff;border-radius:14px}
+.picker.picked {padding:14px;text-align:left;border:1px solid #474263}
+.picked svg {margin:0;flex:none;width:40px;height:40px;padding:8px}
+.picked span {flex:1;min-width:0;overflow-wrap:anywhere}
+.importForm strong {display:block;color:#f5f6ff;font-weight:600}
+.importForm small {display:block;font-size:12px;margin-top:6px;color:#aeb8d1}
+.picked b {font-size:12px;color:#c8baff}
+.preview span {font-size:12px;color:#84e7ce}
+.sheet {overflow:auto;max-height:30dvh;border:1px solid #32384c;border-radius:12px;margin:10px 0;background:#101420}
+.sheet table {width:100%;font-size:13px;text-align:left;white-space:nowrap}
+.sheet :is(th,td) {padding:10px 14px;border-bottom:1px solid #252a39;max-width:260px;text-overflow:ellipsis;overflow:hidden}
+.sheet th {position:sticky;top:0;background:#252940;color:#dfd9ff}
+@media(max-width:680px) {
+  dialog:has(.importForm) {margin:auto 0 0;width:100%;max-width:none;border-radius:24px 24px 0 0}
+  dialog:has(.importForm) .glass-card {border-radius:24px 24px 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom))}
+  dialog:has(.importForm) .glass-card>div:first-child {margin-bottom:14px;padding-bottom:12px}
+  .importForm {gap:14px}
+  .importForm footer {position:sticky;bottom:0;background:#111521;padding:6px 0}
+  .source strong {font-size:15px;letter-spacing:-.04em;color:white;font-weight:650}
+  .hero div {padding-bottom:116px}
+}
