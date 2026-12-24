@@ -147,7 +147,6 @@ export default function DashboardPage() {
     setIsLoadingSample(true);
     try {
       const newDataset = await api.createSampleDataset(type);
-      toast.success(`Injected sample dataset: ${newDataset.name}`);
       await loadDatasetsList(newDataset.id);
       setCurrentView("overview");
     } catch (err: unknown) {

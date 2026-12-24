@@ -40,7 +40,21 @@ export function Sidebar({currentView,onSelectView}: {
         </button>)}
     </section>)}
   </nav>;
+  const tabs = ["overview","datasets","graph-studio","copilot"];
   return <>
+    <nav className="dock" aria-label="Quick access">
+      {tabs.map((id,i)=>{
+        const item = sections.flatMap(([,items])=>items).find(([key])=>key===id)!;
+        return <button key={id} aria-current={currentView===id ? "page" : undefined}
+          onClick={()=>{onSelectView(item[0]); window.scrollTo(0,0)}}>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={item[2]}/></svg>
+          {["Home","Datasets","Charts","Copilot"][i]}
+        </button>
+      })}
+      <button onClick={()=>drawer.current?.showModal()} aria-current={!tabs.includes(currentView) ? "page" : undefined}>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round"><path d="M5 12h.1 M12 12h.1 M19 12h.1"/></svg>More
+      </button>
+    </nav>
     <aside className="rail">{menu}</aside>
     <button className="menuTrigger" aria-label="Open navigation" onClick={() => drawer.current?.showModal()}>☰</button>
     <dialog ref={drawer} aria-label="Navigation" className="drawer" onClick={e => {if(e.target === e.currentTarget) drawer.current?.close()}}>

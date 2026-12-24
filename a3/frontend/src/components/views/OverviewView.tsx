@@ -3,10 +3,8 @@
 import React from "react";
 import { AnalyticsData, DatasetInfo, ViewType } from "../../lib/types";
 import { Card } from "../ui/Card";
-import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { LineAreaChart } from "../charts/LineAreaChart";
-import { DonutChart } from "../charts/DonutChart";
 
 interface OverviewViewProps {
   dataset: DatasetInfo | null;
@@ -62,226 +60,111 @@ export function OverviewView({
     );
   }
 
-  const qualityScore = analytics?.quality_profile?.overall_score ?? dataset.health_score;
-  const numCols = analytics?.columns?.filter((c) => c.type === "numeric") ?? [];
-  const primaryMetric = numCols.length > 0 ? numCols[0].name : null;
-  const primaryStats = primaryMetric && analytics?.summary ? analytics.summary[primaryMetric] : null;
-
-  // Extract top categorical breakdown for quick donut chart
-  const strCols = analytics?.columns?.filter((c) => c.type === "string") ?? [];
-  const primaryCat = strCols.length > 0 ? strCols[0].name : null;
-  const donutData =
-    primaryCat && analytics?.summary?.[primaryCat]?.top_values
-      ? analytics.summary[primaryCat].top_values.map((item) => ({
-          label: item.value,
-          value: item.count,
-        }))
-      : [];
-
-  return (
-    <div className="space-y-6 animate-fade-in-up">
-      <h1 className="text-2xl font-semibold tracking-tight">Dataset overview</h1>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* KPI 1: Records */}
-        <Card glow="emerald" className="flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Total Records</span>
-            <Badge variant="emerald">Active</Badge>
-          </div>
-          <div className="my-3">
-            <span className="text-3xl font-bold font-mono text-white">{dataset.row_count.toLocaleString()}</span>
-            <span className="text-xs text-gray-400 ml-2">rows</span>
-          </div>
-          <span className="text-[11px] text-gray-400">{dataset.col_count} columns</span>
-        </Card>
-
-        {/* KPI 2: Data Quality Score */}
-        <Card glow="blue" className="flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Data Quality Score</span>
-            <Badge variant={qualityScore >= 90 ? "emerald" : qualityScore >= 70 ? "amber" : "red"}>
-              {qualityScore >= 90 ? "Pristine" : qualityScore >= 70 ? "Acceptable" : "Action Needed"}
-            </Badge>
-          </div>
-          <div className="my-3 flex items-baseline gap-1">
-            <span className="text-3xl font-bold font-mono text-white">{qualityScore}</span>
-            <span className="text-sm font-semibold text-gray-400">/ 100</span>
-          </div>
-          <div className="w-full bg-white/5 h-2 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-emerald-400 to-blue-400 rounded-full transition-all duration-500"
-              style={{ width: `${qualityScore}%` }}
-            />
-          </div>
-        </Card>
-
-        {/* KPI 3: Primary Metric Mean */}
-        <Card glow="purple" className="flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate max-w-[130px]">
-              {primaryMetric ? `Avg ${primaryMetric}` : "Metric Baseline"}
-            </span>
-            <Badge variant="purple">Mean</Badge>
-          </div>
-          <div className="my-3">
-            <span className="text-3xl font-bold font-mono text-white">
-              {primaryStats?.mean !== undefined && primaryStats.mean !== null
-                ? primaryStats.mean.toLocaleString(undefined, { maximumFractionDigits: 1 })
-                : "—"}
-            </span>
-          </div>
-          <span className="text-[11px] text-gray-400">
-            {primaryStats?.std_dev != null ? `StdDev: ±${primaryStats.std_dev.toLocaleString()}` : "Continuous scale"}
-          </span>
-        </Card>
-
-        {/* KPI 4: Cleanliness Status */}
-        <Card className="flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Data Provenance</span>
-            <Badge variant={dataset.is_cleaned ? "emerald" : "neutral"}>
-              {dataset.is_cleaned ? "Cleaned" : "Raw Original"}
-            </Badge>
-          </div>
-          <div className="my-3">
-            <span className="text-base font-semibold text-white truncate block">{dataset.name}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => onNavigate("cleaning")}
-              className="text-[11px] font-semibold text-[var(--accent-emerald)] hover:underline cursor-pointer"
-            >
-              Open Cleaning Studio →
-            </button>
-          </div>
-        </Card>
-      </div>
-
-      {/* Main Charts & Quality Diagnostic Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Primary Trend Preview */}
-        <Card className="lg:col-span-2 flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-sm font-semibold text-white">Trend</h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                Plotted: {analytics?.chart_data?.series_name || primaryMetric || "Values"}
-              </p>
-            </div>
-            <Button variant="outline" size="sm" onClick={() => onNavigate("graph-studio")}>
-              Graph Studio ↗
-            </Button>
-          </div>
-          {analytics?.chart_data && !loading ? (
-            <LineAreaChart
-              labels={analytics.chart_data.labels}
-              values={analytics.chart_data.values}
-              height={260}
-              color="emerald"
-            />
-          ) : (
-            <div className="h-48 flex items-center justify-center text-xs text-gray-500">
-              {loading ? "Loading chart…" : "No trend data available."}
-            </div>
-          )}
-        </Card>
-
-        {/* Donut Category Composition / Warnings */}
-        <Card className="flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-sm font-semibold text-white">Category Composition</h3>
-              <p className="text-xs text-[var(--text-muted)]">{primaryCat || "Categorical distribution"}</p>
-            </div>
-            <Button variant="outline" size="sm" onClick={() => onNavigate("profile")}>
-              Profile ↗
-            </Button>
-          </div>
-          {donutData.length > 0 ? (
-            <DonutChart data={donutData} size={200} />
-          ) : (
-            <div className="h-48 flex items-center justify-center text-xs text-gray-500">
-              No categorical features found.
-            </div>
-          )}
-        </Card>
-      </div>
-
-      {/* Quality Warnings & Quick Insight Pills */}
-      {analytics?.quality_profile && analytics.quality_profile.warnings.length > 0 && (
-        <Card className="border-amber-500/20 bg-amber-500/[0.03]">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-amber-400 text-sm font-bold">⚠ Data Quality Audit Warnings</span>
-            <Badge variant="amber">{analytics.quality_profile.warnings.length} issues flagged</Badge>
-          </div>
-          <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-gray-300">
-            {analytics.quality_profile.warnings.map((w, i) => (
-              <li key={i} className="flex items-start gap-2">
-                <span className="text-amber-400 shrink-0">•</span>
-                <span>{w}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      {/* Quick Access Workspace Launchers */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <button
-          onClick={() => onNavigate("profile")}
-          className="p-4 rounded-2xl glass-card bg-white/[0.02] hover:bg-white/[0.06] transition-all text-center group cursor-pointer border border-white/5"
-        >
-          <span className="text-2xl mb-1 block group-hover:scale-110 transition-transform">📊</span>
-          <span className="text-xs font-semibold text-white block">Data Profile</span>
-          <span className="text-[10px] text-gray-400">5-number stats</span>
-        </button>
-
-        <button
-          onClick={() => onNavigate("cleaning")}
-          className="p-4 rounded-2xl glass-card bg-white/[0.02] hover:bg-white/[0.06] transition-all text-center group cursor-pointer border border-white/5"
-        >
-          <span className="text-2xl mb-1 block group-hover:scale-110 transition-transform">✨</span>
-          <span className="text-xs font-semibold text-white block">Clean Studio</span>
-          <span className="text-[10px] text-gray-400">Non-destructive</span>
-        </button>
-
-        <button
-          onClick={() => onNavigate("forecasting")}
-          className="p-4 rounded-2xl glass-card bg-white/[0.02] hover:bg-white/[0.06] transition-all text-center group cursor-pointer border border-white/5"
-        >
-          <span className="text-2xl mb-1 block group-hover:scale-110 transition-transform">🔮</span>
-          <span className="text-xs font-semibold text-white block">Forecasting</span>
-          <span className="text-[10px] text-gray-400">Confidence bands</span>
-        </button>
-
-        <button
-          onClick={() => onNavigate("anomalies")}
-          className="p-4 rounded-2xl glass-card bg-white/[0.02] hover:bg-white/[0.06] transition-all text-center group cursor-pointer border border-white/5"
-        >
-          <span className="text-2xl mb-1 block group-hover:scale-110 transition-transform">⚡</span>
-          <span className="text-xs font-semibold text-white block">Anomalies</span>
-          <span className="text-[10px] text-gray-400">Z-Score / IQR</span>
-        </button>
-
-        <button
-          onClick={() => onNavigate("whatif")}
-          className="p-4 rounded-2xl glass-card bg-white/[0.02] hover:bg-white/[0.06] transition-all text-center group cursor-pointer border border-white/5"
-        >
-          <span className="text-2xl mb-1 block group-hover:scale-110 transition-transform">🎛️</span>
-          <span className="text-xs font-semibold text-white block">What-If</span>
-          <span className="text-[10px] text-gray-400">Sensitivity modeling</span>
-        </button>
-
-        <button
-          onClick={() => onNavigate("reports")}
-          className="p-4 rounded-2xl glass-card bg-white/[0.02] hover:bg-white/[0.06] transition-all text-center group cursor-pointer border border-white/5"
-        >
-          <span className="text-2xl mb-1 block group-hover:scale-110 transition-transform">📄</span>
-          <span className="text-xs font-semibold text-white block">Briefings</span>
-          <span className="text-[10px] text-gray-400">Executive exports</span>
-        </button>
-      </div>
-    </div>
-  );
+  return <Workspace key={dataset.id} dataset={dataset} analytics={analytics} loading={loading}
+    open={view=>{onNavigate(view);window.scrollTo(0,0)}}/>;
 }
 
+const shortcuts = [
+  ["profile","Data profile"],["cleaning","Clean data"],["forecasting","Forecast"],
+  ["anomalies","Anomalies"],["whatif","What-if"],["reports","Reports"]
+] as const;
+
+function Workspace({dataset,analytics,loading,open}: {
+  dataset: DatasetInfo; analytics: AnalyticsData | null; loading: boolean; open:(view:ViewType)=>void
+}) {
+  const [metric,setMetric] = React.useState("");
+  const [category,setCategory] = React.useState("");
+  const [distribution,setDistribution] = React.useState(false);
+  const [bin,setBin] = React.useState<number>();
+  const numeric = analytics?.columns.filter(c=>c.type==="numeric") ?? [];
+  const groups = analytics?.columns.filter(c=>c.type==="string" || c.type==="boolean") ?? [];
+  const field = metric || numeric[0]?.name;
+  const group = category || groups[0]?.name;
+  const stats = analytics?.summary[field];
+  const bins = stats?.histogram_bins ?? [];
+  const peak = Math.max(1,...bins.map(b=>b.count));
+  const top = analytics?.summary[group]?.top_values?.slice(0,5) ?? [];
+  const quality = analytics?.quality_profile;
+  const chart = analytics?.chart_data;
+  const missing = analytics?.columns.reduce((n,c)=>n+c.null_count,0);
+  const series = analytics?.preview_series?.[field] ?? (field===numeric[0]?.name ? chart?.values : undefined);
+  const points = series?.flatMap((value,i)=>value == null ? [] : [{value,label:chart?.labels[i] || "Row "+(i+1)}]) ?? [];
+  const showTrend = !distribution && points.length>0;
+  const format = (n?:number|null)=>n == null ? "—" : n.toLocaleString(undefined,{maximumFractionDigits:3});
+  const current = bin == null ? null : bins[bin];
+
+  return <div className="overview animate-fade-in-up">
+    <div className="overviewTitle">
+      <div><h1>Dataset overview</h1><p>{dataset.name}</p></div>
+      <Button variant="outline" onClick={()=>open("datasets")}>View rows ↗</Button>
+    </div>
+    <div className="figures">
+      {([
+        ["Rows",format(dataset.row_count),"datasets","M3 4h18v16H3z M3 10h18 M3 15h18"],
+        ["Columns",format(dataset.col_count),"profile","M3 4h18v16H3z M9 4v16 M15 4v16"],
+        ["Quality",format(quality?.overall_score ?? dataset.health_score)+"/100","profile","M12 2 3 6v5q0 7 9 11 9-4 9-11V6z M8 12l3 3 5-6"],
+        ["Missing cells",format(missing),"cleaning","M12 8v5m0 4v.1 M12 2 1 21h22z"]
+      ] as const).map(([label,value,view,path])=>
+        <button key={label} onClick={()=>open(view)}>
+          <span><svg width="17" height="17" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d={path}/></svg>{label}</span>
+          <strong>{value}</strong>
+        </button>)}
+    </div>
+    {loading ? <div role="status" className="animate-shimmer rounded-2xl p-8">Reading columns and calculating statistics…</div> :
+    analytics && <div className="panels">
+      <Card className="metricPanel">
+        {numeric.length ? <>
+          <div className="panelHead">
+            <h2>Metric explorer</h2>
+            <select aria-label="Numeric metric" value={field} onChange={e=>{
+              setMetric(e.target.value);setBin(undefined)
+            }}>{numeric.map(c=><option key={c.name}>{c.name}</option>)}</select>
+          </div>
+          <div className="stats">
+            <div>Average<strong>{format(stats?.mean)}</strong></div>
+            <div>Median<strong>{format(stats?.median)}</strong></div>
+            <div>Maximum<strong>{format(stats?.max)}</strong></div>
+          </div>
+          <div className="modes">
+            {points.length ?
+              <button aria-pressed={!distribution} onClick={()=>setDistribution(false)}>Trend</button> : null}
+            <button aria-pressed={!showTrend} onClick={()=>setDistribution(true)}>Distribution</button>
+            <button onClick={()=>open("graph-studio")}>Graph studio ↗</button>
+          </div>
+          {showTrend ? <>
+            <LineAreaChart key={field} values={points.map(p=>p.value)} labels={points.map(p=>p.label)} height={236} color="purple" />
+            <p>First {series?.length} rows{points.length !== series?.length ? " · Missing values skipped" : ""}</p>
+          </> : bins.length ? <>
+            <div className="histogram">{bins.map((b,i)=>
+              <button key={i} aria-label={b.bin_label+" · "+b.count+" values"} aria-pressed={i===bin}
+                onClick={()=>setBin(i)} onFocus={()=>setBin(i)} onPointerEnter={()=>setBin(i)}>
+                <span style={{height:(b.count/peak*78)+"%"}}><b>{b.count}</b></span>
+              </button>)}</div>
+            <div className="panelHead"><span>{format(stats?.min)}</span><span>{format(stats?.max)}</span></div>
+            <p aria-live="polite">{current ? current.bin_label+" · "+current.count+" values ("+current.pct+"%)" : "All numeric values · Select a bar for its range"}</p>
+          </> : <p>No distribution available.</p>}
+        </> : <><h2>Column types</h2><p>This dataset has no numeric metrics.</p>
+          {analytics.columns.slice(0,6).map(c=><div className="panelHead py-2" key={c.name}><strong>{c.name}</strong>{c.type}</div>)}</>}
+      </Card>
+      <Card>
+        <div className="panelHead"><h2>{groups.length ? "Top categories" : "Distinct values"}</h2></div>
+        {groups.length ? <select aria-label="Category column" value={group} onChange={e=>setCategory(e.target.value)}>
+          {groups.map(c=><option key={c.name}>{c.name}</option>)}</select> : null}
+        {(groups.length ? top : analytics.columns.slice(0,5).map(c=>({value:c.name,count:c.unique_count}))).map((item,i)=>{
+          const share = item.count / Math.max(1,dataset.row_count)*100;
+          return <div className="rank" key={i}>
+            <div><span title={String(item.value)}>{String(item.value)}</span><b>{format(item.count)} · {share.toFixed(1)}%</b></div>
+            <div><i style={{width:share+"%"}}/></div>
+          </div>})}
+        {group && !top.length && <p>No categories to display.</p>}
+        <button className="profileLink" onClick={()=>open("profile")}>Full data profile →</button>
+      </Card>
+    </div>}
+    {quality?.warnings.length ? <details className="warnings">
+      <summary>Quality checks · {quality.warnings.length} flagged</summary>
+      {quality.warnings.map((w,i)=><p key={i}>{w}</p>)}
+      <Button variant="outline" onClick={()=>open("cleaning")}>Review in cleaning studio</Button>
+    </details> : null}
+    <div className="tools">{shortcuts.map(([view,label])=><button key={view} onClick={()=>open(view)}>{label}<span>↗</span></button>)}</div>
+  </div>
+}

@@ -97,6 +97,7 @@ export interface AnalyticsData {
   columns: ColumnSchema[];
   summary: Record<string, ColumnSummary>;
   quality_profile: QualityProfile;
+  preview_series?: Record<string, (number | null)[]>;
   chart_data: {
     labels: string[];
     values: number[];
@@ -361,3 +362,4 @@ export interface JobInfo {
   created_at: string;
   updated_at?: string;
 }
+

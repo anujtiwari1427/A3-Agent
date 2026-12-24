@@ -87,7 +87,16 @@ def calculate(action, h, rows, name, q, body):
         return dict(columns=h, rows=rows[(page-1)*size:page*size], total_rows=len(rows),
                     page=page, page_size=size, total_pages=math.ceil(len(rows)/size))
     if action == "analytics":
-        return generate_full_analytics(h, rows)
+        profile = generate_full_analytics(h, rows)
+        result = profile.model_dump(mode="json")
+        # Match the label window used by the primary preview without a second upload.
+        limit = len(profile.chart_data.labels)
+        result["preview_series"] = {
+            col.name: [row[col.name] if isinstance(row.get(col.name), (int, float)) else None
+                       for row in rows[:limit]]
+            for col in profile.columns if col.type == "numeric"
+        }
+        return result
     if action in ("correlations", "generate", "chat") and len(h)**2 * len(rows) > 5000000:
         raise HTTPException(413, "Reduce the number of columns for this analysis.")
     if action == "correlations":
