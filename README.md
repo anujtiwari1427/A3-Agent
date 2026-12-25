@@ -1,3 +1,7 @@
+**[Download A3 Agent for Android (.apk)](https://raw.githubusercontent.com/anujtiwari1427/A3-Agent/main/android/A3-Agent.apk)** · [Open web dashboard](https://a3-agent-omega.vercel.app/dashboard)
+
+Android 8+ with an up-to-date Android System WebView and internet access. Version 1.0 opens the hosted dashboard. Datasets stay in the app’s browser storage and are sent to the server for analysis. Clearing app storage or uninstalling removes local copies. [Build instructions and checksum](android/README.md)
+
 # A3 — Advanced Analytics & Intelligence Platform
 
 > **Modular Data Analytics, Forecasting, Anomaly Detection & AI Copilot Suite**
