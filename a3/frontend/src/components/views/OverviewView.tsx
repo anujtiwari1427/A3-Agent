@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { SignalWave } from "../ui/SignalWave";
 import { AnalyticsData, DatasetInfo, ViewType } from "../../lib/types";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
@@ -28,11 +29,7 @@ export function OverviewView({
     return (
       <div className="start">
         <section className="hero">
-          <svg aria-hidden="true" viewBox="0 0 600 320" preserveAspectRatio="none">
-            <defs><linearGradient id="wave"><stop stopColor="#9780ff" stopOpacity="0"/><stop offset=".45" stopColor="#9982ff"/><stop offset="1" stopColor="#61eddb"/></linearGradient></defs>
-            {Array.from({length:42},(_,i)=><path key={i} fill="none" stroke="url(#wave)" strokeWidth="1.2"
-              d={`M0 ${220+i*3} C230 ${290-i*7} 225 ${-155+i*10} 396 ${125+i*3} S550 ${210-i*6} 630 ${25+i*2}`}/>)}
-          </svg>
+          <SignalWave />
           <div>
             <small>Analytics workspace</small>
             <h1>Explore your data</h1>
