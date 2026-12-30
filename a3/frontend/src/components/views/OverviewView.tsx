@@ -31,9 +31,9 @@ export function OverviewView({
         <section className="hero">
           <SignalWave />
           <div>
-            <small>Analytics workspace</small>
-            <h1>Explore your data</h1>
-            <p>{unavailable ? "Choose a file to inspect its contents without sending it to the server." : "Upload a dataset to check its quality, discover patterns and forecast trends."}</p>
+            <small>A3 workspace</small>
+            <h1>Start an analysis</h1>
+            <p>{unavailable ? "Choose a file to inspect its contents without sending it to the server." : "Check file quality, compare metrics and build a report from your spreadsheet."}</p>
             <Button onClick={onUpload}>{unavailable ? "Choose file" : "↑ Upload dataset"}</Button>
           </div>
         </section>
@@ -41,17 +41,18 @@ export function OverviewView({
           <h2>Preview a file on this device</h2>
           <p>Check column names and the first five rows before uploading. Samples and analysis will return when the server reconnects.</p>
         </section> : <>
-        <h2>Try a sample dataset</h2>
+        <h2>Explore a sample</h2>
         <div className="samples">
-          {[["ecommerce","E-commerce","Sales and orders","M3 8h18l-2 13H5z M8 10V6a4 4 0 0 1 8 0v4"],
-            ["saas","SaaS","Recurring revenue and churn","M3 20V4m0 16h18M7 14l5-6 3 3 6-7"],
-            ["fintech","Fintech","Financial risk","M3 5h18v14H3z M3 10h18 M7 15h4"]].map(([id,title,detail,path])=>
+          {[["ecommerce","E-commerce","24 orders · Sales and profit","M3 8h18l-2 13H5z M8 10V6a4 4 0 0 1 8 0v4"],
+            ["saas","SaaS","12 months · Revenue and churn","M3 20V4m0 16h18M7 14l5-6 3 3 6-7"],
+            ["fintech","Fintech","12 transactions · Risk scores","M3 5h18v14H3z M3 10h18 M7 15h4"]].map(([id,title,detail,path])=>
             <button key={id} disabled={busy} onClick={()=>onLoadSample(id)}>
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d={path}/></svg>
               <b>{title}</b><span>{detail}</span>
             </button>)}
         </div>
         </>}
+        <p className="deviceNote">Free beta · <a href="/#questions">File limits and data storage ↗</a></p>
         {busy && <p role="status">Loading sample…</p>}
       </div>
     );

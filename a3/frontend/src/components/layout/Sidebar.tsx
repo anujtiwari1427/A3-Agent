@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { ViewType } from "../../lib/types";
 
 const sections: [string, [ViewType,string,string][]][] = [
@@ -28,17 +29,38 @@ export function Sidebar({currentView,onSelectView}: {
   onSelectView: (view: ViewType) => void;
 }) {
   const drawer = useRef<HTMLDialogElement>(null);
+  const [query,setQuery]=useState("");
+  useEffect(()=>{
+    function shortcut(e: KeyboardEvent){
+      if((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==="k" && !document.querySelector("dialog[open]")){
+        e.preventDefault();
+        drawer.current?.showModal();
+        drawer.current?.querySelector("input")?.focus();
+      }
+    }
+    window.addEventListener("keydown",shortcut);
+    return ()=>window.removeEventListener("keydown",shortcut);
+  },[]);
+  const results=sections.flatMap(([,items])=>items).filter(([id,label])=>
+    (id+" "+label).toLowerCase().includes(query.toLowerCase().trim()));
   const menu = <nav aria-label="Workspace tools">
-    <div className="brand"><i aria-hidden="true">A</i>A3 Agent</div>
+    <Link href="/" className="brand"><i aria-hidden="true">A</i>A3 Agent</Link>
+    <button className="findTool" onClick={()=>{drawer.current?.showModal();drawer.current?.querySelector("input")?.focus()}}>Find a tool <kbd>Ctrl K</kbd></button>
+    <input className="toolQuery" type="search" aria-label="Find a tool" placeholder="Find a tool…" value={query}
+      onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{
+        if(e.key==="Enter" && results.length) {drawer.current?.close();onSelectView(results[0][0])}
+      }}/>
+    {!results.length && <p className="px-5 pt-5 text-sm">No matching tools</p>}
     {sections.map(([group,items]) => <section key={group}>
       <h2>{group}</h2>
-      {items.map(([id,label,path]) =>
+      {items.filter(item=>results.includes(item)).map(([id,label,path]) =>
         <button key={id} aria-current={id === currentView ? "page" : undefined}
           onClick={() => { drawer.current?.close(); onSelectView(id); window.scrollTo(0,0); }}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"><path d={path}/></svg>
           {label}
         </button>)}
     </section>)}
+    <Link className="helpLink" href="/#questions">Help & data storage ↗</Link>
   </nav>;
   const tabs = ["overview","datasets","graph-studio","copilot"];
   return <>
@@ -57,7 +79,7 @@ export function Sidebar({currentView,onSelectView}: {
     </nav>
     <aside className="rail">{menu}</aside>
     <button className="menuTrigger" aria-label="Open navigation" onClick={() => drawer.current?.showModal()}>☰</button>
-    <dialog ref={drawer} aria-label="Navigation" className="drawer" onClick={e => {if(e.target === e.currentTarget) drawer.current?.close()}}>
+    <dialog ref={drawer} aria-label="Navigation" className="drawer" onClose={()=>setQuery("")} onClick={e => {if(e.target === e.currentTarget) drawer.current?.close()}}>
       <button className="dismiss" aria-label="Close navigation" onClick={() => drawer.current?.close()}>×</button>
       {menu}
     </dialog>

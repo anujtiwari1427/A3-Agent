@@ -7,7 +7,8 @@ import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { api } from "../../lib/api";
 import { useToast } from "../layout/Toast";
-import { exportTableToCSV } from "../../lib/exportUtils";
+import {localFile} from "../../lib/workspace";
+import { downloadBlob, exportTableToCSV } from "../../lib/exportUtils";
 
 interface DatasetsViewProps {
   datasets: DatasetInfo[];
@@ -119,9 +120,9 @@ export function DatasetsView({
       {/* Top Header & Datasets Management Grid */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white">Dataset Management & Schema</h2>
+          <h2 className="text-xl font-bold text-white">Datasets</h2>
           <p className="text-xs text-[var(--text-secondary)]">
-            Explore stored datasets, inspect columns, duplicate records, or export raw/cleaned tabular data.
+            {process.env.NEXT_PUBLIC_A3_ENGINE==="embedded" ? "Saved on this device. Download a backup before clearing browser storage." : "Select a file to explore its rows."}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -131,6 +132,7 @@ export function DatasetsView({
         </div>
       </div>
 
+      {!datasets.length && <p className="emptyFiles">Your library is empty. Upload a file or choose a sample to get started.</p>}
       {/* Dataset Cards List */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {datasets.map((d) => {
@@ -141,15 +143,15 @@ export function DatasetsView({
             <Card
               key={d.id}
               onClick={() => onSelectDataset(d.id)}
-              className={`cursor-pointer transition-all duration-200 ${
+              className={`datasetEntry cursor-pointer transition-all duration-200 ${
                 isSelected
-                  ? "border-[var(--accent-emerald)] shadow-[0_0_30px_rgba(52,211,153,0.1)] bg-white/[0.04]"
+                  ? "chosen border-[var(--accent-emerald)] shadow-[0_0_30px_rgba(52,211,153,0.1)] bg-white/[0.04]"
                   : "hover:bg-white/[0.03]"
               }`}
             >
               <div className="flex items-start justify-between mb-2">
                 <div className="truncate pr-2">
-                  <h4 className="text-sm font-semibold text-white truncate">{d.name}</h4>
+                  <button className="text-sm font-semibold text-white truncate max-w-full" title={d.name} aria-pressed={isSelected} onClick={e=>{e.stopPropagation(); onSelectDataset(d.id)}}>{d.name}</button>
                   <span className="text-[10px] text-[var(--text-muted)] uppercase font-mono tracking-wider">
                     {d.file_type} format
                   </span>
@@ -187,6 +189,13 @@ export function DatasetsView({
                   >
                     ⎘ Copy
                   </button>
+                  {process.env.NEXT_PUBLIC_A3_ENGINE==="embedded" ?
+                    <button title="Download dataset" className="text-xs text-gray-300 p-2" onClick={async()=>{
+                      try {
+                        const file=await localFile(d.id);
+                        downloadBlob(file,file.name,file.type);
+                      } catch {toast.error("Cannot download this dataset. Refresh and try again.")}
+                    }}>↓ Save</button> :
                   <a
                     href={`/api/v1/datasets/${d.id}/download`}
                     download
@@ -194,7 +203,7 @@ export function DatasetsView({
                     className="p-1.5 rounded-lg text-gray-400 hover:text-emerald-400 hover:bg-emerald-500/10 text-xs transition-colors cursor-pointer"
                   >
                     ↓ CSV
-                  </a>
+                  </a>}
                   <button
                     onClick={() => handleDelete(d.id, d.name)}
                     disabled={isLoading}
@@ -228,7 +237,7 @@ export function DatasetsView({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search rows…"
+                placeholder="Search this page…" aria-label="Search rows on this page"
                 className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder:text-gray-500 focus:outline-none focus:border-[var(--accent-emerald)]"
               />
               <Button
@@ -236,7 +245,7 @@ export function DatasetsView({
                 size="sm"
                 onClick={() => exportTableToCSV(dataGridHeaders, dataGridRows, `${selectedDataset.name}_export.csv`)}
               >
-                Export View
+                Export page
               </Button>
             </div>
           </div>

@@ -12,22 +12,20 @@ export function downloadBlob(content: string | Blob, filename: string, mimeType:
   URL.revokeObjectURL(url);
 }
 
+function csvCell(value: unknown) {
+  let text = value == null ? "" : String(value);
+  if (typeof value === "string" && /^\s*[=+@-]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
 export function exportTableToCSV(
   headers: string[],
   rows: JsonObject[],
   filename: string = "export.csv"
 ) {
   const csvRows: string[] = [];
-  csvRows.push(headers.map((h) => `"${h.replace(/"/g, '""')}"`).join(","));
-
-  rows.forEach((row) => {
-    const values = headers.map((h) => {
-      const value = row[h];
-      const text = value === undefined || value === null ? "" : String(value);
-      return `"${text.replace(/"/g, '""')}"`;
-    });
-    csvRows.push(values.join(","));
-  });
+  csvRows.push(headers.map(csvCell).join(","));
+  for (const row of rows) csvRows.push(headers.map(h=>csvCell(row[h])).join(","));
 
   downloadBlob(csvRows.join("\n"), filename, "text/csv;charset=utf-8;");
 }

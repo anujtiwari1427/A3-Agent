@@ -3,9 +3,9 @@ import "./globals.css";
 import { ToastProvider } from "../components/layout/Toast";
 
 export const metadata: Metadata = {
-  title: "A3 — Advanced Analytics & Intelligence Platform",
+  title: "A3 Agent — Spreadsheet analysis and reports",
   description:
-    "Modular Enterprise Data Analytics, Forecasting, Anomaly Detection & AI Copilot Suite",
+    "Explore CSV and JSON data, check quality, compare trends and create reports in your browser.",
 };
 
 export default function RootLayout({

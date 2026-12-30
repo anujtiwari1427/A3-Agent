@@ -1,0 +1,60 @@
+.launch {background:radial-gradient(ellipse at 78% 25%,#21253b,transparent 43%),#0c0e15;min-height:100dvh;color:#f5f6fa}
+.launch>header,.launch>main,.launch>footer {width:min(1140px,91%);margin:auto}
+.launch>header,.launch>footer,.sampleTop,.sampleReadout div,.startLinks,.launch nav {display:flex;align-items:center;gap:24px}
+.launch>header,.launch>footer,.sampleTop {justify-content:space-between}
+.launch>header {border-bottom:1px solid #ffffff17;height:82px}
+.launch .brand {padding:0}
+.launch nav,.launch footer,.launch .outlineLink,.startLinks {font-size:14px;font-weight:550}
+.launch nav,.launch footer {color:#bec4d3}
+.launch a:hover {color:#c5b6ff}
+.launch .outlineLink,.startLinks a:first-child {display:inline-flex;min-height:46px;align-items:center;padding:0 18px;border:1px solid #ffffff38;border-radius:12px}
+.pitch {display:grid;grid-template-columns:1.08fr 1fr;align-items:center;gap:6%;padding:clamp(56px,7vw,104px) 0}
+.launch .eyebrow,#workflow span {font-size:12px;letter-spacing:.13em;text-transform:uppercase;font-weight:650;color:#b6a7ff}
+.eyebrow:before {content:"";display:inline-block;background:#87dfc8;margin-right:10px;width:7px;height:7px;border-radius:50%}
+.pitch h1 {font-size:clamp(52px,6.25vw,86px);letter-spacing:-.072em;line-height:1.02;font-weight:590;margin:20px 0}
+.pitch em {font-family:Georgia,serif;font-weight:400;color:#c6bbff}
+.launch p {color:#b7bfd1;font-size:15px;line-height:1.65}
+.pitch p {max-width:420px;font-size:18px}
+.launch small {display:block;color:#adb4ca;font-size:13px}
+.startLinks {margin:30px 0 14px}
+.startLinks a:first-child {background:#c5baff;color:#16132b;font-weight:650;min-height:50px}
+.startLinks a:first-child:hover {background:#ddd5ff}
+.sampleChart {border:1px solid #ffffff26;background:linear-gradient(155deg,#202437,#131623);border-radius:24px;box-shadow:0 28px 58px #0003;padding:clamp(20px,2.6vw,34px)}
+.sampleTop {gap:6px}
+.sampleTop strong {font-size:17px;letter-spacing:-.03em}
+.sampleTop span,.sampleReadout span {color:#8ce4cd;font-size:12px;font-weight:550}
+.switcher {margin:22px 0;display:flex;gap:4px;border-radius:12px;padding:4px;background:#10121e}
+.switcher button {flex:1;min-height:40px;font-size:13px;color:#b5bcd1;border-radius:9px}
+.switcher [aria-pressed=true] {background:#31374b;color:white}
+.sampleReadout strong {font-size:36px;font-weight:550;letter-spacing:-.05em;line-height:1.35}
+.sampleReadout div {gap:14px}
+.bars {display:flex;height:145px;margin:22px 0 42px;background:repeating-linear-gradient(to top,#ffffff10 0 1px,transparent 1px 25%)}
+.bars button {flex:1;position:relative;display:flex;justify-content:center;align-items:end}
+.bars i {width:72%;border-radius:5px 5px 0 0;background:linear-gradient(#9b91eb,#7361dc77);transition:height .24s}
+.bars [aria-pressed=true] i {background:linear-gradient(#a6f2db,#53bfae)}
+.bars span {position:absolute;top:calc(100% + 7px);font-size:12px;color:#afb8d1}
+#workflow,#questions {border-block-start:1px solid #ffffff20;padding:46px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6%}
+.launch h2 {font-size:21px;font-weight:600;letter-spacing:-.035em;margin:12px 0}
+#questions {grid-template-columns:1fr 2fr}
+#questions h2 {font-size:30px}
+.launch summary {cursor:pointer;font-weight:550;list-style:none;padding:18px 0}
+.launch summary:after {content:"+";float:right;color:#c5bbff}
+.launch details[open] summary:after {content:"−"}
+.launch details {border-bottom:1px solid #ffffff20}
+.launch details p {padding-bottom:20px}
+.launch>footer {padding:22px 0 42px}
+@media(max-width:800px){
+ .launch nav {display:none}
+ .pitch,#workflow,#questions {grid-template-columns:1fr;gap:30px;padding:36px 0}
+ .pitch h1 {font-size:clamp(42px,12vw,68px)}
+ .pitch p {font-size:16px}
+ .launch .outlineLink {padding:0 12px}
+ .startLinks {gap:14px;flex-wrap:wrap;margin-top:22px}
+ .launch small,.launch footer {font-size:12px}
+ .launch>header {height:68px}
+ .bars {height:112px}
+ #questions {gap:4px}
+ .sampleTop strong {font-size:15px}
+ .sampleReadout strong {font-size:30px}
+ .launch>footer {gap:8px}
+}

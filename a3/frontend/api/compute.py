@@ -1,4 +1,8 @@
 """Stateless Vercel API. Each request supplies its own input, never a shared workspace."""
+from collections import deque
+from time import monotonic
+from threading import Lock
+from starlette.datastructures import UploadFile
 import csv
 import io
 import json
@@ -22,6 +26,20 @@ from engine.services.report_service import build_executive_report, ReportGenerat
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 LIMIT = 4_000_000
+
+# Bound bursts on each warm function instance. Store only timestamps, never file data.
+_recent = deque()
+_guard = Lock()
+
+def admit():
+    now = monotonic()
+    with _guard:
+        while _recent and _recent[0] <= now-60:
+            _recent.popleft()
+        if len(_recent) >= 180:
+            raise HTTPException(429, "Server busy. Retry in a minute.", headers={"Retry-After":"60"})
+        _recent.append(now)
+
 
 
 def value(cell):
@@ -134,21 +152,38 @@ def health():
 
 @app.post("/api/compute")
 async def compute(request: Request):
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        raise HTTPException(403, "Use the A3 workspace.")
+    admit()
     q = request.query_params
     try:
         action = q["action"]
+        if action not in {"sample","upload","data","analytics","correlations","regression","groupby",
+                          "hypothesis","preview","clean","forecast","anomalies","whatif","chat","generate"}:
+            raise HTTPException(404, "Unknown analysis.")
+        if int(request.headers.get("content-length",0)) > LIMIT + 100000:
+            raise HTTPException(413, "Maximum file size is 4 MB.")
         form = await request.form(max_files=1, max_fields=3, max_part_size=65536)
         body = json.loads(form.get("options", "{}"))
+        if not isinstance(body,dict):
+            raise ValueError()
         if action == "sample":
             sample = SAMPLE_BUILDERS[q["sample"]]
             text, name = sample["generate"](), sample["filename"]
         else:
             file = form["file"]
+            if not isinstance(file,UploadFile) or not file.filename or not file.filename.lower().endswith((".csv",".tsv",".txt",".json")):
+                raise HTTPException(422,"Choose a CSV, TSV, TXT or JSON file.")
             data = await file.read(LIMIT+1)
+            await file.close()
+            if b"\x00" in data:
+                raise HTTPException(422,"Use a UTF-8 text file.")
             if len(data) > LIMIT:
                 raise HTTPException(413, "Maximum file size is 4 MB.")
             text, name = data.decode("utf-8"), file.filename
         h, rows = parse(text, name)
+        if action == "whatif" and len(body.get("driver_variables",[])) > len(h):
+            raise HTTPException(422, "Choose one adjustment per column.")
         result = calculate(action, h, rows, name, q, body)
         if action == "sample":
             result.update(text=text, name=name)
@@ -158,5 +193,5 @@ async def compute(request: Request):
         if len(response.body) > 4300000:
             raise HTTPException(413, "Result too large. Try a smaller dataset.")
         return response
-    except (ValueError, TypeError, KeyError, ArithmeticError, csv.Error, IndexError):
+    except (ValueError, TypeError, KeyError, ArithmeticError, csv.Error, IndexError, RecursionError, AttributeError):
         raise HTTPException(422, "Check the dataset format and selected columns.") from None

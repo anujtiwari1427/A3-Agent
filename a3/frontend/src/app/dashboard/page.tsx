@@ -34,6 +34,7 @@ export default function DashboardPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // App Controller State
+  const [ready,setReady] = useState(false);
   const [user, setUser] = useState<UserInfo | null>(null);
   const [currentView, setCurrentView] = useState<ViewType>("overview");
   const [datasets, setDatasets] = useState<DatasetInfo[]>([]);
@@ -73,7 +74,7 @@ export default function DashboardPage() {
 
       if (list.length > 0) {
         setSelectedDatasetId((prevSelected) => {
-          if (targetSelectId) return targetSelectId;
+          if (targetSelectId && list.some(d=>d.id===targetSelectId)) return targetSelectId;
           if (prevSelected && list.some((d) => d.id === prevSelected)) return prevSelected;
           return list[0].id;
         });
@@ -84,7 +85,7 @@ export default function DashboardPage() {
     } catch {
       setUnavailable(true);
     }
-  }, [toast]);
+  }, []);
 
   // 1. Initial Workspace and Datasets Loading
   useEffect(() => {
@@ -94,11 +95,11 @@ export default function DashboardPage() {
       .then((userData) => {
         if (!isMounted) return;
         setUser(userData);
-        loadDatasetsList();
+        void loadDatasetsList().finally(()=>setReady(true));
       })
       .catch(() => {
         if (!isMounted) return;
-        if (embedded) { setUnavailable(true); return; }
+        if (embedded) { setUnavailable(true); setReady(true); return; }
         setUser({
           id: "local-user",
           email: "admin@localhost",
@@ -107,13 +108,22 @@ export default function DashboardPage() {
           org_id: "local-workspace",
           mode: "local",
         });
-        loadDatasetsList();
+        void loadDatasetsList().finally(()=>setReady(true));
       });
 
     return () => {
       isMounted = false;
     };
   }, []); // Run once on initial mount
+
+  useEffect(()=>{
+    if(!ready) return;
+    const start = new URLSearchParams(location.search).get("start");
+    if(!start) return;
+    history.replaceState(history.state,"",location.pathname);
+    if(start==="upload") setUploadModalOpen(true);
+    if(start==="saas" && !unavailable) void handleLoadSample("saas");
+  },[ready]);
 
   // 2. Load statistical profile when active dataset changes
   useEffect(() => {
@@ -122,8 +132,9 @@ export default function DashboardPage() {
     }
 
     let isMounted = true;
+    const controller = new AbortController();
     api
-      .getAnalytics(selectedDatasetId)
+      .getAnalytics(selectedDatasetId,controller.signal)
       .then((data) => {
         if (isMounted) {
           setAnalytics(data);
@@ -139,6 +150,7 @@ export default function DashboardPage() {
 
     return () => {
       isMounted = false;
+      controller.abort();
     };
   }, [selectedDatasetId, retry]);
 
@@ -148,7 +160,7 @@ export default function DashboardPage() {
     try {
       const newDataset = await api.createSampleDataset(type);
       await loadDatasetsList(newDataset.id);
-      setCurrentView("overview");
+      navigate("overview");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to inject sample dataset";
       toast.error(msg);
@@ -166,22 +178,35 @@ export default function DashboardPage() {
     setIsUploading(true);
     try {
       const newDataset = await api.uploadDataset(selectedFile);
-      toast.success(`Uploaded ${newDataset.name} successfully!`);
+
       setUploadModalOpen(false);
       setSelectedFile(null);
       await loadDatasetsList(newDataset.id);
-      setCurrentView("overview");
+      navigate("overview");
     } catch (err: unknown) {
       if (err instanceof ApiError && err.status === 413) {
         setFileError(embedded ? "Try a smaller export (4 MB, 50,000 rows and 500,000 cells maximum)." : "Try a smaller export.");
       } else if (err instanceof ApiError && [400,415,422].includes(err.status)) {
         setFileError(embedded ? err.message : "Check the file format and column headers, then choose a revised file.");
+      } else if(err instanceof DOMException && err.name==="QuotaExceededError") {
+        setFileError("Device storage is full. Free some space or remove an old dataset.");
+      } else if(err instanceof ApiError && err.status===429) {
+        setFileError("Too many requests. Please wait a minute before retrying.");
       } else {
         setFileError("Upload failed. Your selection is still here. Check the connection and retry.");
       }
     } finally {
       setIsUploading(false);
     }
+  }
+
+  function navigate(view: ViewType) {
+    if(!selectedDatasetId && view!=="overview" && view!=="datasets") {
+      setUploadModalOpen(true);
+      return;
+    }
+    setCurrentView(view);
+    window.scrollTo(0,0);
   }
 
   const selectedDataset = datasets.find((d) => d.id === selectedDatasetId) || null;
@@ -191,7 +216,7 @@ export default function DashboardPage() {
       {/* Sidebar Navigation */}
       <Sidebar
         currentView={currentView}
-        onSelectView={setCurrentView}
+        onSelectView={navigate}
 
       />
 
@@ -206,10 +231,11 @@ export default function DashboardPage() {
           onUploadClick={() => setUploadModalOpen(true)}
           onSampleClick={handleLoadSample}
 
-          isLoadingSample={isLoadingSample}
+          isLoadingSample={isLoadingSample || !ready}
         />
 
         <main key={selectedDatasetId} className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto">
+          {!ready || isLoadingSample ? <div className="workspaceWait" role="status"><span/>{isLoadingSample ? "Building your sample dashboard…" : "Opening your workspace…"}</div> : <>
           {unavailable && <div className="connection" role="status">
             <span>Server unavailable · File preview works on this device</span>
             <button onClick={async () => {try {await api.getMe(); await loadDatasetsList()} catch {toast.error("Still offline. Try again later.")}}}>Retry</button>
@@ -223,7 +249,7 @@ export default function DashboardPage() {
               dataset={selectedDataset}
               analytics={analytics}
               loading={loadingAnalytics}
-              onNavigate={setCurrentView}
+              onNavigate={navigate}
               onLoadSample={handleLoadSample}
               unavailable={unavailable}
               busy={isLoadingSample}
@@ -291,13 +317,14 @@ export default function DashboardPage() {
           {currentView === "copilot" && (
             <AICopilotView
               dataset={selectedDataset}
-              onNavigate={setCurrentView}
+              onNavigate={navigate}
             />
           )}
 
           {currentView === "reports" && (
             <ReportsView dataset={selectedDataset} />
           )}
+          </>}
         </main>
       </div>
 
@@ -325,7 +352,7 @@ export default function DashboardPage() {
           {selectedFile && <FilePreview key={attempt} file={selectedFile}/>}
           {fileError ? <p role="alert">{fileError}</p> : unavailable ?
             <p className="offlineNote">The server is unavailable. You can preview a file here and retry the upload later.</p> :
-            <p>{embedded ? "Saved in this browser. A3 sends the file to the server for each analysis. Clearing browser data deletes your saved files." : "Previewed on your device. Upload to share the file with the server."}</p>}
+            <p>{embedded ? "Saved in this browser and sent to the server for each analysis. Use non-sensitive data only. Keep your original file." : "Previewed on your device. Upload to share the file with the server."}</p>}
           <footer>
             <Button type="button" variant="outline" disabled={isUploading} onClick={closeUpload}>Cancel</Button>
             <Button type="submit" disabled={!selectedFile || isUploading} loading={isUploading}>

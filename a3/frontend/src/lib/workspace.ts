@@ -21,6 +21,12 @@ async function storage<T>(method: "getAll"|"get"|"put"|"delete", key?: string, i
   } finally { db.close(); }
 }
 
+export async function localFile(id:string) {
+  const saved = await storage<Saved>("get",id);
+  if (!saved) throw new Error("This file is no longer available.");
+  return saved.file;
+}
+
 export async function workspace(endpoint:string, options:RequestInit, signal?:AbortSignal):Promise<Response>{
   const url = new URL(endpoint, location.origin);
   const [, , ,resource,id,operation,sub] = url.pathname.split("/");

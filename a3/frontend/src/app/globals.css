@@ -419,3 +419,29 @@ dialog:has(.importForm) [aria-label=Close] {width:44px;height:44px;border-radius
   .histogram {height:170px}
   .stats strong {font-size:15px}
 }
+
+/* Workspace controls */
+.findTool,.toolQuery,.helpLink {display:flex;align-items:center;justify-content:space-between;width:calc(100% - 28px);margin:6px auto;padding:10px 12px;border-radius:10px;border:1px solid #32374a;color:#c6cce0;background:#161a27;font-size:13px;min-height:42px}
+.helpLink {background:none;border:0;margin:16px auto;color:#bcb3ff}
+.rail .toolQuery,.drawer .findTool,.drawer section:not(:has(button)) {display:none}
+.findTool kbd {font:12px system-ui;color:#acb4cb}
+.findTool:hover,.helpLink:hover {background:#232737}
+.deviceNote {margin-top:24px;font-size:13px;color:#adb4c6}
+.deviceNote a {color:#c5baff}
+.workspaceWait,.emptyFiles {display:flex;gap:14px;align-items:center;justify-content:center;color:#bdc6da;font-size:14px;min-height:32vh}
+.workspaceWait span {width:22px;height:22px;border-radius:50%;border:2px solid #393952;border-top-color:#bbafff;animation:spin .9s linear infinite}
+.datasetEntry.chosen,.datasetEntry.chosen:hover {border-color:#9386e2;background:#1b1d31}
+.datasetEntry button[title],.datasetEntry a[download] {min-height:40px}
+.datasetEntry button[title="Delete dataset"] {width:38px}
+.datasetEntry button:hover {color:#d9d1ff}
+@media screen and (max-width:680px){
+ .hero h1 {font-size:clamp(25px,7.5vw,36px)}
+ .hero small {font-size:12px}
+ .dock button {font-size:12px}
+ .samples button {padding-left:68px;padding-right:34px}
+ .samples button:after {right:12px}
+ .samples span {font-size:12px}
+ .drawer {width:min(86vw,320px)}
+ .toolbar:has(.source select)>select {width:85px;font-size:12px}
+ .toolbar .source select {width:100%}
+}
