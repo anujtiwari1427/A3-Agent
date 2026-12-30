@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SignalWave } from "../components/ui/SignalWave";
 import Preview from "./Preview";
 import "./launch.css";
 
@@ -11,6 +12,7 @@ export default function Home() {
     </header>
     <main>
       <section className="pitch">
+        <aside className="flow" aria-label="Animation controls"><SignalWave /></aside>
         <div>
           <span className="eyebrow">Free public beta</span>
           <h1>Find the story<br/>in your <em>data.</em></h1>

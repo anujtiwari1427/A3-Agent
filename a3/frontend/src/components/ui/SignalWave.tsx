@@ -9,7 +9,11 @@ export function SignalWave() {
 
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setPaused(motion.matches);
+    const sync = () => {
+      let stopped = motion.matches;
+      try { stopped ||= localStorage.getItem("a3-wave") === "paused"; } catch {}
+      setPaused(stopped);
+    };
     sync();
     motion.addEventListener("change", sync);
     return () => motion.removeEventListener("change", sync);
@@ -109,7 +113,10 @@ export function SignalWave() {
     <canvas ref={canvas} aria-hidden="true" />
     <button type="button" className="motion" data-paused={paused}
       aria-label={paused ? "Play wave animation" : "Pause wave animation"}
-      onClick={() => setPaused(value => !value)}>
+      onClick={() => {
+        try { localStorage.setItem("a3-wave", paused ? "playing" : "paused"); } catch {}
+        setPaused(!paused);
+      }}>
       <span aria-hidden="true" />
     </button>
   </>;

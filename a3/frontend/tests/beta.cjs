@@ -14,10 +14,30 @@ const fs = require("node:fs");
     await p.route("**/api/compute*",route=>route.continue({url:route.request().url().replace("3111","8123")}));
     const home = "http://127.0.0.1:3111/";
     await p.goto(home);
+    await p.getByLabel('Pause wave animation').waitFor();
+    const moving=async()=>{
+      const frame=await p.locator("canvas").screenshot();
+      await p.waitForTimeout(350);
+      return !frame.equals(await p.locator("canvas").screenshot());
+    };
+    await p.waitForTimeout(1400);
+    assert(await moving());
+    await p.getByLabel('Pause wave animation').click();
+    assert(!await moving());
+    await p.reload();
+    await p.waitForTimeout(1400);
+    assert(!await moving());
+    await p.getByLabel('Play wave animation').click();
+    assert(await moving());
+    await p.emulateMedia({reducedMotion:"reduce"});
+    await p.getByLabel("Play wave animation").waitFor();
+    assert(!await moving());
+    console.log("Motion checks passed");
+    await p.emulateMedia({reducedMotion:"no-preference"});
     for(const width of [320,390,768,1280]){
       await p.setViewportSize({width,height:844});
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
-      if(process.env.SHOTS) await p.screenshot({path:process.env.SHOTS+"/home"+width+".png"});
+      await p.waitForTimeout(350); if(process.env.SHOTS) await p.screenshot({path:process.env.SHOTS+"/home"+width+".png"});
     }
     await p.getByText("Subscribers",{exact:true}).click();
     await p.getByText("1,240",{exact:true}).waitFor();

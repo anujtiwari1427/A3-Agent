@@ -445,3 +445,23 @@ dialog:has(.importForm) [aria-label=Close] {width:44px;height:44px;border-radius
  .toolbar:has(.source select)>select {width:85px;font-size:12px}
  .toolbar .source select {width:100%}
 }
+
+@keyframes arrive {from {opacity:0;transform:translateY(14px)} to {opacity:1;transform:translateY(0)}}
+@keyframes raiseBar {from {transform:scaleY(.02)} to {transform:scaleY(1)}}
+@keyframes extendBar {from {transform:scaleX(0)} to {transform:scaleX(1)}}
+@keyframes plotLine {from {stroke-dashoffset:1} to {stroke-dashoffset:0}}
+@keyframes drawerIn {from {transform:translateX(-100%)} to {transform:translateX(0)}}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .drawer[open] {animation:drawerIn .24s cubic-bezier(.2,.8,.3,1)}
+  .samples button,.figures button,.panels>.glass-card {animation:arrive .38s ease-out backwards}
+  :is(.samples,.figures,.panels)>:nth-child(2) {animation-delay:55ms}
+  :is(.samples,.figures)>:nth-child(3) {animation-delay:110ms}
+  .figures button:nth-child(4) {animation-delay:165ms}
+  .rank i {transform-origin:left;animation:extendBar .55s ease-out backwards;transition:width .33s ease}
+  .histogram span {transform-origin:bottom;animation:raiseBar .4s ease-out;transition:height .32s ease}
+  .trace {stroke-dasharray:1 1;animation:plotLine .8s cubic-bezier(.32,.66,.35,1) backwards}
+  .dock button,.dock svg {transition:transform .18s,background-color .2s,color .2s}
+  .dock button[aria-current] svg {transform:translateY(-1px) scale(1.08)}
+  .dock button:active,.figures button:active {transform:scale(.96)}
+  .dock button,.figures button,.samples button {touch-action:manipulation}
+}

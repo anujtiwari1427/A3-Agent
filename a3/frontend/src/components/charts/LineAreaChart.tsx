@@ -110,7 +110,7 @@ export function LineAreaChart({
           return <g key={i}><line x1={padding.left} y1={y} x2={padding.left + chartW} y2={y} stroke="rgba(255,255,255,0.06)" strokeDasharray="4 4" /><text x={padding.left - 8} y={y + 3} fill="#a4aec5" fontSize="11" textAnchor="end" fontFamily="monospace">{val.toLocaleString(undefined,{notation:"compact", maximumSignificantDigits:3})}</text></g>;
         })}
         {isArea && <path d={areaPath} fill={`url(#${gradientId})`} />}
-        <polyline fill="none" stroke={strokeColor} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={points} />
+        <polyline className="trace" pathLength="1" fill="none" stroke={strokeColor} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={points} />
         {values.map((v, i) => {
           const cx = getX(i); const cy = getY(v); const isHovered = hoverIndex === i;
           return <g key={i}>

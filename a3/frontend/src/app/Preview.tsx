@@ -17,16 +17,16 @@ export default function Preview() {
   const change = index ? ((value/values[index-1]-1)*100).toFixed(1) : null;
   return <section className="sampleChart" aria-label="Interactive SaaS sample">
     <div className="sampleTop"><strong>Subscription trends</strong><span>Sample data</span></div>
-    <div className="switcher">{["Monthly revenue","Subscribers"].map((label,i)=>
+    <div className="switcher" data-metric={metric}>{["Monthly revenue","Subscribers"].map((label,i)=>
       <button key={label} aria-pressed={i===metric} onClick={()=>setMetric(i)}>{label}</button>)}</div>
     <div className="sampleReadout" aria-live="polite">
       <small>{months[index]} {index<8 ? "2025" : "2026"}</small>
-      <div><strong>{value.toLocaleString("en-US")}</strong>{change && <span>+{change}% vs {months[index-1]}</span>}</div>
+      <div key={metric+"-"+index}><strong>{value.toLocaleString("en-US")}</strong>{change && <span>+{change}% vs {months[index-1]}</span>}</div>
     </div>
     <div className="bars">{values.map((v,i)=>
       <button key={i} aria-label={months[i]+" "+v} aria-pressed={i===index} onClick={()=>setIndex(i)}
         onPointerEnter={e=>{if(e.pointerType==="mouse") setIndex(i)}} onFocus={()=>setIndex(i)}>
-        <i style={{height:100*v/values[11]+"%"}}/><span>{months[i][0]}</span>
+        <i style={{animationDelay:180+i*36+"ms",height:100*v/values[11]+"%"}}/><span>{months[i][0]}</span>
       </button>)}</div>
     <small>Select a month to compare it with the previous one.</small>
   </section>;
